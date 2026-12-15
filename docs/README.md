@@ -77,7 +77,7 @@ npm run autohotkey:startup:disable  # 禁用开机自启 (移除快捷方式)
 
 ### 3.3 终端环境排坑：Windows 作业对象 (Job Object) 机制
 > [!NOTE] 为什么终端子进程启动 AHK 会在终端关闭时退出？
-> 当在某些命令行终端（如自动化 Agent、CI Runner 或特定任务宿主）中执行 `powershell` 启动命令时，Windows 默认将子进程置于宿主**作业对象（Job Object）**中。
+> 当在某些命令行终端（如自动化 Agent 或特定任务宿主）中执行 `powershell` 启动命令时，Windows 默认将子进程置于宿主**作业对象（Job Object）**中。
 > 如果作业对象设置了 `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`，一旦命令结束或终端关闭，Windows 会强制级联终止该作业对象内的所有子进程。
 > **解决方案**：日常使用建议通过 Windows 资源管理器（Explorer.exe）双击运行或通过开机自启快捷方式启动，脱离终端作业对象，避免随临时终端退出。
 
