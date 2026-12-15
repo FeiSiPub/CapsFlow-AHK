@@ -1,0 +1,30 @@
+name: Windows verification
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: 校验并解压 AutoHotkey 2.0.30
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'ahk.zip'
+          $dir = Join-Path $env:RUNNER_TEMP 'ahk'
+          Invoke-WebRequest 'https://github.com/AutoHotkey/AutoHotkey/releases/download/v2.0.30/AutoHotkey_2.0.30.zip' -OutFile $zip
+          if ((Get-FileHash $zip).Hash -ne '1e0ece7ecb2d5646e55758150472677996a57f9db5c83d2996d8b47b9e2f31a4') { throw 'SHA256 不符' }
+          Expand-Archive $zip $dir
+          "CAPSFLOW_AHK=$dir\AutoHotkey64.exe" >> $env:GITHUB_ENV
+      - run: npm test
+      - run: npm run ahkbridge:publish
+      - run: npm run test:install
