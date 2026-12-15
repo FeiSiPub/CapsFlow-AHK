@@ -1,0 +1,7 @@
+[UI]
+StartupSoundEnabled=0
+EnableLockScreenDisplayOff=0
+CapsLockEscapeTimeout=350
+
+[Paths]
+Sublime Text=C:\Program Files\Sublime Text\sublime_text.exe

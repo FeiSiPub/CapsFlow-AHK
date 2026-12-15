@@ -1,0 +1,17 @@
+bin/
+obj/
+publish/
+.vs/
+node_modules/
+*.user
+*.log
+*.ini
+.env*
+role.txt
+local.ahk
+Backup/
+*.exe
+*.pdb
+*.dll
+TestResults/
+artifacts/

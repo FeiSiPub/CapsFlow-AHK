@@ -1,0 +1,2 @@
+# 构建发布产物（通过 npm run ahkbridge:publish 本地生成）
+publish/
