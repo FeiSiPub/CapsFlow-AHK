@@ -33,6 +33,8 @@ npm run install:autohotkey -- -Role Host
 
 在对应版本的 Git 检出中执行 `npm run install:autohotkey`。角色从运行目录的 `role.txt` 读取。修改角色时需显式指定 `-Role` 及 `-AllowRoleChange`。桥接可能因更新而重启，避开工作会话。
 
+如果更新提示 `assets\startup.wav` 正被占用，先查看部署输出，确认[自动回滚](#部署与失败恢复)成功。退出该安装的 AHK 脚本，待文件释放后重新执行 `npm run install:autohotkey`。无需删除 WAV 或个人配置。
+
 ### 面板快速部署
 
 桌面快捷方式可打开已安装的面板。在部署与运维页指定独立仓库根目录及运行目录。也可设置 `CAPSFLOW_REPO` 指向仓库。仅使用可信的本地检出，面板会调用其中的 PowerShell 脚本。
@@ -60,11 +62,21 @@ npm run deploy:autohotkey -- -Role Host -RequireBridge -DryRun
 
 把 [local.ini 示例](../config/examples/local.ini.example) 复制到运行目录并改名为 `local.ini`。直接运行源码时放在 `src` 下。使用 UTF-16 LE 或纯 ASCII 保存，重载脚本后生效。
 
-- 脚本启动或重载时默认播放 StarGate 原版提示音。要静音，在 `[UI]` 下设置 `StartupSoundEnabled=0`。更新会保留已有设置。
-- AHK 脚本的托盘图标为绿色，AhkBridge 为黄色。可在 `[Paths]` 下用 `TrayIcon` 和 `StartupSound` 指定 AHK 自用的 ICO 和 WAV 文件绝对路径。
-- 其他数值开关使用 0 和 1。锁屏息屏默认开启，Shift+Backspace 删除功能默认关闭。应用路径支持绝对路径。
+数值开关使用 0 和 1。锁屏息屏默认开启，Shift+Backspace 删除功能默认关闭。应用路径支持绝对路径。
 
 个人热字串可复制 [示例](../config/examples/local.example.ahk) 到运行目录并改名为 `local.ahk`。这是可执行代码，只使用自己信任的内容。重载后生效。
+
+### 托盘图标与启动音
+
+绿色小幽灵代表 AHK 脚本，黄色小幽灵代表 AhkBridge。只运行脚本时无需启动桥接。要确认监听是否正常，请在面板的「连接」页查看状态。[图标预览和原版启动音](../assets/source/README.md)
+
+AHK 启动和重载时默认播放一次提示音。更新会保留 `local.ini`。按需修改对应分节下的设置，保存后重载脚本。
+
+| 分节 | 设置 | 作用 |
+| --- | --- | --- |
+| `[UI]` | `StartupSoundEnabled=0` | 静音。改为 `1` 恢复播放 |
+| `[Paths]` | `TrayIcon` | 填写 ICO 文件的绝对路径，仅更换 AHK 托盘图标 |
+| `[Paths]` | `StartupSound` | 填写 WAV 文件的绝对路径，更换 AHK 启动音 |
 
 ## 自启与卸载
 

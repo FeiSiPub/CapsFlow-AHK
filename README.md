@@ -25,6 +25,8 @@ npm run install:autohotkey -- -Role Host
 
 非标准安装路径可先设置 `$env:CAPSFLOW_AHK` 指向 AutoHotkey v2 x64 解释器。首次安装会编译桥接程序、复制解释器与脚本到独立目录、创建桌面快捷方式并启动热键。单机使用不需要开启桥接监听。旧版用户请先阅读 [4.0.3 迁移步骤](docs/operations.md#从-403-迁移)。
 
+启动后，绿色小幽灵代表 AHK 脚本，黄色小幽灵代表 AhkBridge。只运行本机脚本时，可以只看到绿色图标。启动音默认开启，见[静音与自定义设置](docs/operations.md#托盘图标与启动音)。
+
 ## 双机使用
 
 发起远程连接的电脑选择 Host，接受连接的电脑选择 Remote。两端使用相同源码和不同运行目录。仅在可信网络中按[配对指南](docs/operations.md#远程桌面桥接)操作。切勿提交连接密钥或共享运行目录。
@@ -33,8 +35,8 @@ npm run install:autohotkey -- -Role Host
 
 - `src/` 包含入口、默认设置和九个功能模块。个人覆盖配置见 [config/examples](config/examples)。
 - `bridge/` 包含 .NET 10 Windows 桌面面板、服务与单元测试。
-- `scripts/` 负责验证、部署、备份和卸载。`npm run assets` 校验图标和原版启动音。`npm run assets -- -Rebuild` 从[图标原稿](assets/source)重建 AHK 的绿色图标和 AhkBridge 的黄色图标。
-- `npm test` 执行语法检查、桥接测试和隔离回归。测试会在临时目录模拟文件锁和失败回滚。
+- `scripts/` 负责验证、部署、备份和卸载。`npm run assets` 单独校验素材。[图标预览、来源与重建](assets/source/README.md)
+- `npm test` 执行素材校验、语法检查、桥接测试和隔离回归。测试会在临时目录模拟文件锁和失败回滚。
 - `npm run ahkbridge:publish` 生成本地 Release 构建，`npm run test:install` 在临时目录验证完整安装与卸载。两者均需已有 Git 提交。
 - 修改热键前请阅读[单键误触发复盘](docs/capslock-layer-recovery.md)。真机键盘、面板与双机验收见[清单](docs/review-and-acceptance.md)。
 

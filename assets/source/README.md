@@ -1,13 +1,29 @@
-# CapsFlow 小幽灵
+# CapsFlow 托盘图标与启动音
 
-[16×16 原图](capsflow-ghost.ico) 沿用 StarGate 的 `testing.ico`，只调整了文件名。[512×512 透明图](capsflow-ghost.png) 由内置 ImageGen 参照原图重绘，用于 20 至 256 像素的图标。
+| 预览 | 用途 | 随部署安装的文件 | 图标原稿 |
+| --- | --- | --- | --- |
+| <img src="capsflow-ahk.png" width="40" alt="绿色小幽灵"> | AHK 脚本托盘、开机自启快捷方式 | [capsflow-ahk.ico](../capsflow-ahk.ico) | [绿色 PNG](capsflow-ahk.png)，配色参考 AutoHotkey |
+| <img src="capsflow-ghost.png" width="40" alt="黄色小幽灵"> | AhkBridge.exe、托盘、面板和桌面快捷方式 | [capsflow.ico](../capsflow.ico) | [16×16 原图](capsflow-ghost.ico)和[黄色 PNG](capsflow-ghost.png) |
 
-在仓库根目录执行 `npm run assets -- -Rebuild` 可重新封装 [AhkBridge 黄色图标](../capsflow.ico)和 [AHK 绿色图标](../capsflow-ahk.ico)。黄色图标的 16×16 图像单独从原图读取。运行 `npm run assets` 可校验图标和[原版启动音](../startup.wav)。
+AHK 启动或重载时默认播放 [startup.wav](../startup.wav)，时长约 2.66 秒。它和黄色图标原稿分别来自 StarGate 的 `meta-online.wav` 和 `testing.ico`，两份原文件只改了文件名。详见[素材来源](../../NOTICE)和[静音与自定义设置](../../docs/operations.md#托盘图标与启动音)。
 
-## [AHK 绿色版](capsflow-ahk.png)的 ImageGen 提示词
+## 校验与重建
 
-只改配色。保留原图的透明背景、轮廓、位置、两只竖眼和四个短脚。将黄色幽灵改成 AutoHotkey 的绿色，身体使用从 #439743 到 #308039 的微弱渐变，描边深绿 #1D5926，眼睛明亮浅绿 #A1F59B。扁平、清晰，无文字，不添加任何元素。
+两套 ICO 均已纳入 Git，日常使用可直接加载。在 Windows 上从仓库根目录运行以下命令。
 
-## 重绘提示词
+| 命令 | 作用 |
+| --- | --- |
+| `npm run assets` | 只读校验两份原文件的 SHA-256、两套图标的尺寸、16×16 图标的差异和黄色原图的像素一致性 |
+| `npm run assets -- -Rebuild` | 从本目录的原稿重新生成两套 ICO 并校验，保留原稿和 WAV |
+
+[封装脚本](../../scripts/assets.ps1)为每套图标生成 16、20、24、28、32、40、48、64、96、128 和 256 像素共 11 种尺寸。黄色 16×16 图像无损转为 32 位色深，避免 Windows 优先缩小高色深的大图。其余尺寸和全部绿色图标均取自对应的 512×512 透明 PNG。
+
+## ImageGen 重绘提示词
+
+### 黄色版
 
 为 CapsFlow 重构一枚 Windows 高分屏应用图标。以图中放大的 16×16 像素原稿为唯一依据。保持小幽灵正面、原比例、原色和神态，头顶为圆拱，两侧竖直，底边恰好四个等宽的短脚，之间留三个可见的浅凹口。两只纯黑细长竖眼，宽高比 2:5，位置和间距照原稿，仅微圆角。保留芥末金色描边和从上部淡奶黄到下部柔和暗金黄的轻微渐变。把阶梯状的边缘收成利落、平滑的矢量式轮廓，脚底稍圆，线宽均匀。图形居中，几乎填满方形画布，留约 5% 透明边距，真正的透明背景。无嘴、无手、无眼睛高光、无文字、无底板、无投影、无光晕、无立体效果。
+
+### 绿色版
+
+只改配色。保留原图的透明背景、轮廓、位置、两只竖眼和四个短脚。将黄色幽灵改成 AutoHotkey 的绿色，身体使用从 #439743 到 #308039 的微弱渐变，描边深绿 #1D5926，眼睛明亮浅绿 #A1F59B。扁平、清晰，无文字，不添加任何元素。

@@ -1,7 +1,7 @@
 # CapsFlow 自审与验收基线
 
 > 归档路径：`./docs/review-and-acceptance.md`
-> 当前交付键位基线为 4.0.3，历史实测记录按版本保留。
+> 当前键位基线见 [4.1.1 快捷键清单](shortcuts.md)。历史实测记录按版本保留。
 >
 > 源码位置：`CapsFlow-AHK`
 
@@ -101,11 +101,25 @@ AhkBridge `1.0.3` 随部署同步的 AHK 脚本通过扫描码 `sc029` 识别 Es
 3. 在按压中断开并重新连接远程会话，或锁屏再解锁。即使关闭锁屏息屏设置，旧按压也应失效。
 4. 在任一电脑上长按导航键超过 5 秒，检查光标持续移动。松开后输入字母，确认没有额外 Esc、切窗或导航。
 
+### 4.1.1 托盘图标与启动音
+
+2026-12-17，本机 Host 部署提交 `38406ca` 后重启 AHK 和 AhkBridge。用户确认绿色 AHK 图标、黄色 AhkBridge 图标和原版启动音均符合预期。[素材与预览](../assets/source/README.md)
+
+| 范围 | 验收结果 |
+| --- | --- |
+| 素材 | 两套图标各含 11 种尺寸。黄色 16×16 图标逐像素匹配原图，启动音与 StarGate 原文件的 SHA-256 一致 |
+| 本机部署 | 14 项脚本及资源、5 项桥接文件的哈希均匹配。角色、个人设置和配对配置保持不变 |
+| 运行状态 | 仅有一个目标 AHK 实例。AhkBridge 监听 19847，`/health` 返回的脚本进程号与该实例一致 |
+| 隔离测试 | 37 项 AhkBridge 测试、11 项 AHK 核心回归及临时安装、升级和卸载验证通过。Host、Remote 各通过 281 条热键断言 |
+
+本次实机验收限于本机 Host。双机全屏切换与重连仍需[单独复测](operations.md#全屏验收)。
+
 ## 2. 自动化回归测试套件
 
-本模块配备了完整的本地隔离回归测试套件，在无头 CLI 或交互式桌面下均可运行：
+在仓库根目录运行 `npm test` 可执行下列全部检查，也可以单独运行其中一项。
 
 ```powershell
+npm run assets                         # 两套图标与原版启动音校验
 npm run check:autohotkey              # 语法与文件完整性校验
 npm run ahkbridge:test                # AhkBridge .NET 单元测试
 powershell -NoProfile -ExecutionPolicy Bypass -File tests/verify-autohotkey.ps1 -SkipUi    # 11 项 AHK 核心回归检查

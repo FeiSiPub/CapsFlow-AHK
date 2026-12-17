@@ -13,7 +13,7 @@ AHK 只交付源码。使用 AutoHotkey v2 x64 运行 [src/capsflow.ahk](../src/
 | 运行目录 | 默认 %LOCALAPPDATA%\CapsFlow\Runtime，可用 CAPSFLOW_DEST 覆盖 |
 | 角色 | 每台机器自己的 role.txt，缺失时读取 CAPSFLOW_ROLE |
 | 个人偏好 | local.ini 与 local.ahk，部署和卸载均保留 |
-| 资源 | 4.1.0 首发使用生成的图标和提示音。当前版本沿用 StarGate 原版 16×16 图标和启动音，大尺寸图标由原图重绘。[素材来源](../NOTICE) |
+| 资源 | 从 4.1.0 升级后，AHK 使用绿色图标，AhkBridge 使用黄色图标。原版启动音默认开启，已有的静音设置继续生效。[图标和启动音](../assets/source/README.md) |
 | 兼容性 | 保留 4.0.3 的桥接消息格式与剪贴板协议头。拒绝部署到含 AutoHotkey_*.ahk 的旧脚本目录 |
 | 运行时 | 仓库不附带解释器或 .NET 运行时，部署可复制本机已有的 AHK 解释器 |
 

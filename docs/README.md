@@ -9,7 +9,7 @@
 
 ## 1. 文档索引与阅读路径
 
-独立版本见 [4.1.0 迁移说明](migration-4.1.md)。4.0.x 及之前的记录用于复盘，当前操作以[安装与运维](operations.md)为准。
+独立版本见 [4.1.0 迁移说明](migration-4.1.md)。日常使用见[安装与运维](operations.md)。[图标预览与素材来源](../assets/source/README.md) · [本机图标和启动音验收](review-and-acceptance.md#411-托盘图标与启动音)
 
 ```mermaid
 flowchart TD
@@ -62,7 +62,7 @@ flowchart TD
 - 双击桌面的「CapsFlow 控制面板」打开面板，并按需启动本机 AHK。
 - 已启用开机自启时，也可按 `Win + R` 输入 `shell:startup`，双击 `CapsFlow.lnk`。直接启动脚本时，使用本机运行目录的 `capsflow.ahk`。
 - **启动成功标志**
-  1. 默认播放原版启动音（`startup.wav`），可在 [local.ini 中关闭](operations.md#ui-行为工效学与配置)。
+  1. 默认播放原版启动音（`startup.wav`），可在 [local.ini 中关闭](operations.md#托盘图标与启动音)。
   2. 屏幕右上角显示“已就绪 · CapsLock + 0 查看快捷键”。
   3. 系统托盘中，绿色小幽灵代表 AHK 脚本，黄色小幽灵代表 AhkBridge。
   4. 按 `CapsLock + 0` 呼出双栏帮助窗口，底部显示「操作电脑」或「远程电脑」。
@@ -86,16 +86,10 @@ npm run autohotkey:startup:disable  # 禁用开机自启 (移除快捷方式)
 ## 4. 常用维护指令
 
 ```powershell
-# 1. 语法检查 (验证全部受管模块与入口)
-npm run check:autohotkey
+# 素材、语法、桥接单元测试和 AHK 隔离回归
+npm test
 
-# 2. AhkBridge 单元测试
-npm run ahkbridge:test
-
-# 3. 自动化回归测试 (11 项核心回归，支持无头环境)
-powershell -NoProfile -ExecutionPolicy Bypass -File tests/verify-autohotkey.ps1 -SkipUi
-
-# 4. 开机自启管理
+# 开机自启管理
 npm run autohotkey:startup          # 查看自启动状态
 npm run autohotkey:startup:enable   # 启用开机自启
 npm run autohotkey:startup:disable  # 禁用开机自启
