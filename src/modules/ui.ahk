@@ -189,8 +189,9 @@ ShowStartupNotification() {
 }
 
 IntroSound(soundPath := "") {
+    ; SoundPlay 播完后仍可能占用 WAV。用 PlaySoundW 异步播放并自动释放文件。
     if soundPath != "" && FileExist(soundPath)
-        try SoundPlay(soundPath)
+        try DllCall("winmm\PlaySoundW", "Str", soundPath, "Ptr", 0, "UInt", 0x20003) ; SND_FILENAME | SND_NODEFAULT | SND_ASYNC
 }
 
 GetHelpText() {
