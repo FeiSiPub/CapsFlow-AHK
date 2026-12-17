@@ -54,7 +54,17 @@ try {
     if ($bindings.Count -lt 70) { throw '实际热键表未完整提取。' }
 
     $handlers = @(
+        Get-HotkeyFixtureFunction $sources['common-hotkeys.ahk'] 'd' 'FixtureToggleCodex'
         Get-HotkeyFixtureFunction $sources['common-hotkeys.ahk'] 'e' 'FixtureSublime'
+        Get-HotkeyFixtureFunction $sources['common-hotkeys.ahk'] '*a' 'FixtureAntigravity'
+        Get-HotkeyFixtureFunction $sources['common-hotkeys.ahk'] '*T' 'FixtureTickTick'
+        Get-HotkeyFixtureFunction $sources['common-hotkeys.ahk'] '*b' 'FixtureSublimeAlias'
+        Get-HotkeyFixtureFunction $sources['common-hotkeys.ahk'] '*q' 'FixtureFullScreen'
+        Get-HotkeyFixtureFunction $sources['common-hotkeys.ahk'] '*0' 'FixtureHelp'
+        Get-HotkeyFixtureFunction $sources['codex.ahk'] '*0' 'FixtureCodexHelp'
+        Get-HotkeyFixtureFunction $sources['codex.ahk'] '*b' 'FixtureCodexView'
+        Get-HotkeyFixtureFunction $sources['visual-studio.ahk'] '*b' 'FixtureVsBreakpoints'
+        Get-HotkeyFixtureFunction $sources['visual-studio.ahk'] '*q' 'FixtureVsFullScreen'
         Get-HotkeyFixtureFunction $sources['common-hotkeys.ahk'] '*Tab' 'FixtureTab'
         Get-HotkeyFixtureFunction $sources['common-hotkeys.ahk'] '^x' 'FixtureGenericCtrlX'
         Get-HotkeyFixtureFunction $sources['common-hotkeys.ahk'] 'x' 'FixtureRdpToggle'
@@ -88,7 +98,9 @@ global g_Keys := Map(), g_Sent := [], g_Waits := [], g_WaitOpts := [], g_Clicks 
 global g_ProcName := "Code.exe", g_ProcPath := "C:\Apps\Code.exe"
 global g_ClassName := "Chrome_WidgetWin_1", g_DittoRunning := true, g_Debugging := false
 global g_CapsLockPress := 0, g_ActiveWindow := 1, g_Timers := Map(), g_Actions := []
-global g_Paths := Map("Sublime Text", "fixture-sublime.exe")
+global g_Paths := Map("Sublime Text", "fixture-sublime.exe", "Codex", "shell:fixture-codex",
+    "Antigravity", "fixture-antigravity.exe", "Antigravity IDE", "fixture-ide.exe", "TickTick", "fixture-ticktick.exe")
+global g_WaitTimeouts := []
 global g_AssertCount := 0
 
 GetKeyState(key, mode := "") {
@@ -111,10 +123,16 @@ SendText(text) {
     g_Sent.Push("TEXT:" . text)
 }
 KeyWait(key, options := "") {
-    global g_Waits, g_WaitOpts
+    global g_Waits, g_WaitOpts, g_WaitTimeouts
     g_Waits.Push(key)
     g_WaitOpts.Push(options)
-    return true
+    ; 每项模拟一次超时，可在等待期间切换按压状态。队列耗尽后模拟动作键松开。
+    if !g_WaitTimeouts.Length
+        return true
+    onTimeout := g_WaitTimeouts.RemoveAt(1)
+    if onTimeout
+        onTimeout.Call()
+    return false
 }
 Click(args*) {
     global g_Clicks
@@ -122,9 +140,12 @@ Click(args*) {
 }
 ; 用空窗口列表和隔离的文件系统响应执行真实热键、角色分派和失败路径，不启动程序或访问网络。
 WinActive(args*) => g_ActiveWindow
+WinExist(args*) => 0
 WinGetList(args*) => []
-FileExist(path) => path = "fixture-sublime.exe"
+FileExist(path) => InStr(path, "fixture-") = 1
 Run(target, args*) => g_Actions.Push(target)
+ShowHelpWindow(args*) => g_Actions.Push("help")
+ShowCodexHelpWindow() => g_Actions.Push("codex-help")
 ShowRemoteDesktopSwitcher() => g_Actions.Push("switcher")
 ShowNotification(title, args*) => g_Actions.Push(title)
 SetTimer(callback, period, args*) {
@@ -163,7 +184,7 @@ Assert(condition, name) {
     g_AssertCount++
 }
 ResetKeys(ctrl := false, shift := false, alt := false, win := false, caps := true) {
-    global g_Keys, g_Sent, g_Waits, g_WaitOpts, g_Actions
+    global g_Keys, g_Sent, g_Waits, g_WaitOpts, g_WaitTimeouts, g_Actions
     ResetCapsLockPress()
     g_Keys := Map("ctrl", ctrl, "shift", shift, "alt", alt, "lwin", win, "rwin", false, "capslock", caps)
     if caps
@@ -171,6 +192,7 @@ ResetKeys(ctrl := false, shift := false, alt := false, win := false, caps := tru
     g_Sent := []
     g_Waits := []
     g_WaitOpts := []
+    g_WaitTimeouts := []
     g_Actions := []
 }
 SelectedModule(key) {
@@ -347,6 +369,16 @@ try {
     g_DittoRunning := true
     Assert(!GetUiSettings()["EnableShiftBackspaceDelete"], "Shift Backspace opt-in default")
     Assert(SelectedModule("+BackSpace") = "", "Shift Backspace native by default")
+    GetUiSettings()["EnableShiftBackspaceDelete"] := true
+    ResetKeys(false, true, false, false, false)
+    Assert(SelectedModule("+BackSpace") = "common-hotkeys.ahk" && SelectedModule("*Backspace") = "",
+        "legacy Shift Backspace only outside Caps layer")
+    ResetKeys(false, true)
+    Assert(SelectedModule("+BackSpace") = "" && SelectedModule("*Backspace") = "common-hotkeys.ahk",
+        "legacy Shift Backspace must not shadow Caps Shift Backspace")
+    FixtureBackspace()
+    Assert(g_Sent.Length = 1 && g_Sent[1] = "+{Del}" && g_CapsLockPress.Used, "Caps Shift Backspace keeps Shift Delete")
+    GetUiSettings()["EnableShiftBackspaceDelete"] := false
 
     for spec in [[FixtureCodexHome, "{Home}", "^!+o", "o"], [FixtureCodexEnd, "{End}", "^!p", "p"]] {
         handler := spec[1]
@@ -403,10 +435,56 @@ try {
     BeginCapsLockPress(true, "CapsLock")
     Assert(!EndCapsLockPress("CapsLock"), "auto-repeat with modifier held locks Used and blocks Esc")
 
-    ; 跨进程切窗等待带 T1 超时，防止切入高完整性窗口丢失 Up 后卡死热键线程。
+    ; 同一次按压跨过两次等待超时，动作只执行一次。松开动作键后可在同一层再次操作。
+    for spec in [[FixtureToggleCodex, "d", 'explorer.exe "shell:fixture-codex"'], [FixtureSublime, "e", '"fixture-sublime.exe"'],
+        [FixtureAntigravity, "a", '"fixture-antigravity.exe"'], [FixtureTickTick, "t", '"fixture-ticktick.exe"'],
+        [FixtureSublimeAlias, "b", '"fixture-sublime.exe"'], [FixtureCodexView, "b", "^!b"], [FixtureVsBreakpoints, "b", "^!b"],
+        [FixtureFullScreen, "q", "{F11}"], [FixtureVsFullScreen, "q", "!+{Enter}"],
+        [FixtureHelp, "0", "help"], [FixtureCodexHelp, "0", "codex-help"]] {
+        handler := spec[1]
+        ResetKeys()
+        g_ProcName := handler = FixtureVsFullScreen ? "devenv.exe" : "Code.exe"
+        g_WaitTimeouts := [0, 0]
+        handler.Call()
+        Assert(g_Waits.Length = 3 && g_Actions.Length + g_Sent.Length = 1, "hold across timeouts " handler.Name)
+        Assert(g_CapsLockPress.Used && (g_Actions.Length ? g_Actions[1] : g_Sent[1]) = spec[3], "action output " handler.Name)
+        for i, key in g_Waits
+            Assert(key = spec[2] && g_WaitOpts[i] = "T1", "bounded release wait " handler.Name)
+        handler.Call()
+        Assert(g_Waits.Length = 4 && g_Actions.Length + g_Sent.Length = 2, "press again after release " handler.Name)
+    }
+    ResetKeys(false, false, true)
+    FixtureAntigravity()
+    FixtureTickTick()
+    FixtureCodexView()
+    FixtureCodexHelp()
+    Assert(g_Actions[1] = '"fixture-ide.exe"' && g_Sent[1] = "^!+P" && g_Sent[2] = "^+b" && g_Sent[3] = "^/",
+        "Alt action variants")
+
     ResetKeys()
+    g_WaitTimeouts := [FixtureFullScreen]
     FixtureSublime()
-    Assert(g_Waits.Length = 1 && g_Waits[1] = "e" && g_WaitOpts[1] = "T1", "cross-window switch waits with T1 timeout")
+    Assert(g_Actions.Length = 1 && g_Sent.Length = 1 && g_Sent[1] = "{F11}", "other keys work during wait")
+
+    ; 帮助窗体和切窗可能改变前台应用。另一变体收到同一按键的重复事件时也要抑制。
+    for pair in [[FixtureCodexHelp, FixtureHelp], [FixtureVsFullScreen, FixtureFullScreen],
+        [FixtureSublimeAlias, FixtureCodexView], [FixtureSublimeAlias, FixtureVsBreakpoints]] {
+        ResetKeys()
+        g_WaitTimeouts := [pair[2]]
+        pair[1].Call()
+        Assert(g_Waits.Length = 2 && g_Actions.Length + g_Sent.Length = 1, "hold across variants " pair[2].Name)
+        pair[2].Call()
+        Assert(g_Actions.Length + g_Sent.Length = 2, "new variant after release " pair[2].Name)
+    }
+    ; 切窗丢失动作键 Up 时，旧线程不能等待下一次按压。
+    for event in [ResetCapsLockPress, () => (g_Keys["capslock"] := false),
+        () => (g_CapsLockPress.LastActivity -= 5000), () => (ResetCapsLockPress(), BeginCapsLockPress())] {
+        ResetKeys()
+        g_WaitTimeouts := [event]
+        FixtureSublime()
+        Assert(g_Waits.Length = 1 && g_Actions.Length = 1, "end wait when press expires or changes")
+    }
+    Assert(IsCapsLockLayerActive() && !g_CapsLockPress.Used, "new press survives previous wait")
 
     ; 非 Codex 窗口消费 Ctrl + CapsLock + X，避免误穿透为 Ctrl + X 剪切代码。
     ResetKeys(true)

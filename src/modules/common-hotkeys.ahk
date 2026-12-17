@@ -123,7 +123,8 @@
     Send(delModifiers . "{Del}")  ;删除（保留 Ctrl / Shift 组合）
 }
 
-#HotIf GetUiSettings()["EnableShiftBackspaceDelete"]
+; 独立的 Shift+Backspace 优先于通配映射，仅允许它在 CapsLock 层外生效。
+#HotIf GetUiSettings()["EnableShiftBackspaceDelete"] && !IsCapsLockLayerActive()
 +BackSpace:: Send("{Del}")
 #HotIf IsCapsLockLayerActive()
 
@@ -183,23 +184,17 @@
 ; D 和 E 始终在当前电脑切换应用，全屏 RDP 内由远程电脑处理。
 d::
 {
-    MarkCapsLockCombo()
-    ToggleCodex()
-    KeyWait("d", "T1")
+    RunCapsLockAction("d", ToggleCodex)
 }
 
 e::
 {
-    MarkCapsLockCombo()
-    ToggleSublimeText()
-    KeyWait("e", "T1")
+    RunCapsLockAction("e", ToggleSublimeText)
 }
 
 *a:: ; 全局 Antigravity；Alt 组合切换 IDE，包含 VS 环境。
 {
-    MarkCapsLockCombo()
-    ToggleAntigravity(GetKeyState("Alt", "P"))
-    KeyWait("a", "T1")
+    RunCapsLockAction("a", ToggleAntigravity)
 }
 
 *Tab:: ; 往返切换，按住 Ctrl 时轮转
@@ -220,9 +215,7 @@ e::
 
 *T:: ;启动TickTick
 {
-    MarkCapsLockCombo()
-    ActivateTickTick(GetKeyState("Alt", "P"))
-    KeyWait("t", "T1")
+    RunCapsLockAction("t", () => ActivateTickTick(GetKeyState("Alt", "P")))
 }
 
 ; 远程桌面由操作电脑调度。Ctrl + CapsLock + X 留给 Codex 归档，非 Codex 窗口消费避免误触发剪切。
@@ -292,33 +285,32 @@ x::
 #HotIf IsCapsLockLayerActive()
 *0::                   ; Show Help Window
 {
-    MarkCapsLockCombo()
-    ShowKeyHint("CapsLock + 0", "显示帮助窗体")
-    if IsRemoteDesktopActive()
-        ShowHelpWindow("远程桌面")
-    else
-        ShowHelpWindow()
-    KeyWait("0", "T1")
+    RunCapsLockAction("0", ShowContextHelp)
+    ShowContextHelp() {
+        ShowKeyHint("CapsLock + 0", "显示帮助窗体")
+        if IsRemoteDesktopActive()
+            ShowHelpWindow("远程桌面")
+        else
+            ShowHelpWindow()
+    }
 }
 
 #HotIf IsCapsLockLayerActive()
 *q::
 {
-    MarkCapsLockCombo()
-    ToggleFullScreen()
-    KeyWait("q", "T1")
+    RunCapsLockAction("q", ToggleFullScreen)
 }
 
 #HotIf IsCapsLockLayerActive()
 *b::
 {
-    MarkCapsLockCombo()
-    if !GetKeyState("Alt", "P")
-    {
+    RunCapsLockAction("b", SwitchSublime)
+    SwitchSublime() {
+        if GetKeyState("Alt", "P")
+            return
         ShowKeyHint("CapsLock + B", "启动/切换 Sublime Text")
         ToggleSublimeText()
     }
-    KeyWait("b", "T1")
 }
 
 ; 文件管理场景且 Ditto 正在运行时才使用剪贴板重定向。

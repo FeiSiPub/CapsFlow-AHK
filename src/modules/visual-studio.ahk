@@ -259,17 +259,17 @@
 #HotIf IsCapsLockLayerActive() && IsVisualStudioActive()
 *q::
 {
-    MarkCapsLockCombo()
-    ToggleFullScreen()
-    KeyWait("q", "T1")
+    RunCapsLockAction("q", ToggleFullScreen)
 }
 
 #HotIf IsCapsLockLayerActive() && IsVisualStudioActive()
 *b::
 {
-    MarkCapsLockCombo()
-    ShowKeyHint("CapsLock + B", "VS断点窗口")
-    Send("^!b")         ; 在 VS 中: 打开断点窗口 (Ctrl+Alt+B)
+    RunCapsLockAction("b", ShowBreakpoints)
+    ShowBreakpoints() {
+        ShowKeyHint("CapsLock + B", "VS断点窗口")
+        Send("^!b")
+    }
 }
 
 IsVisualStudioDebugging() {
