@@ -375,8 +375,12 @@ try {
         Assert-Condition ($LASTEXITCODE -eq 0) '快捷键分配与状态机回归失败'
     }
 
-    Check '双角色判定、RDP 稳定排序与局域网桥接规则回归' {
+    Check '启动音文件释放、双角色判定、RDP 稳定排序与局域网桥接规则回归' {
         Write-Fixture (Join-Path $fixtureRoot 'role.txt') "Remote`r`n"
+        # 保留原版 PCM WAV 的 44 字节文件头和时长，清空采样数据，避免测试发声。
+        $silent = [IO.File]::ReadAllBytes((Join-Path $moduleRoot 'assets\startup.wav'))
+        [Array]::Clear($silent, 44, $silent.Length - 44)
+        [IO.File]::WriteAllBytes((Join-Path $fixtureRoot 'startup.wav'), $silent)
         $unitScript = @'
 #Requires AutoHotkey v2.0
 #SingleInstance Off
@@ -393,6 +397,14 @@ AssertEq(actual, expected, msg) {
 }
 
 try {
+    ; 在脚本仍常驻时模拟部署覆盖。进程退出后再检查会漏掉 SoundPlay 持有的句柄。
+    wav := A_ScriptDir "\startup.wav"
+    IntroSound(wav)
+    Sleep(3000)
+    try FileCopy("__MODULE_ROOT__\assets\startup.wav", wav, true)
+    catch as copyError
+        throw Error("播放结束后无法覆盖 startup.wav：" . copyError.Message)
+
     AssertEq(GetMachineRole(), "Remote", "GetMachineRole from role.txt")
     AssertEq(IsRemoteRole(), true, "IsRemoteRole")
     AssertEq(IsHostRole(), false, "IsHostRole")
