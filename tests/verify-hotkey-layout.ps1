@@ -56,10 +56,15 @@ try {
     $handlers = @(
         Get-HotkeyFixtureFunction $sources['common-hotkeys.ahk'] 'e' 'FixtureSublime'
         Get-HotkeyFixtureFunction $sources['common-hotkeys.ahk'] '*Tab' 'FixtureTab'
+        Get-HotkeyFixtureFunction $sources['common-hotkeys.ahk'] '^x' 'FixtureGenericCtrlX'
         Get-HotkeyFixtureFunction $sources['common-hotkeys.ahk'] 'x' 'FixtureRdpToggle'
         Get-HotkeyFixtureFunction $sources['common-hotkeys.ahk'] '+x' 'FixtureRdpSwitcher'
         Get-HotkeyFixtureFunction $sources['common-hotkeys.ahk'] '!x' 'FixtureRdpMinimize'
         Get-HotkeyFixtureFunction $sources['common-hotkeys.ahk'] '*Enter' 'FixtureContextMenu'
+        Get-HotkeyFixtureFunction $sources['common-hotkeys.ahk'] '*Backspace' 'FixtureBackspace'
+        Get-HotkeyFixtureFunction $sources['common-hotkeys.ahk'] '*,' 'FixtureQuotes'
+        Get-HotkeyFixtureFunction $sources['common-hotkeys.ahk'] '*n' 'FixtureEqualOrBraces'
+        Get-HotkeyFixtureFunction $sources['common-hotkeys.ahk'] '*m' 'FixtureUnderscore'
         Get-HotkeyFixtureFunction $sources['codex.ahk'] '*o' 'FixtureCodexHome'
         Get-HotkeyFixtureFunction $sources['codex.ahk'] '*p' 'FixtureCodexEnd'
         Get-HotkeyFixtureFunction $sources['codex.ahk'] '^x' 'FixtureCodexArchive'
@@ -79,7 +84,7 @@ try {
 #Include "__MODULE_ROOT__\src\modules\session.ahk"
 
 EnvSet("CAPSFLOW_ROLE", A_Args[1])
-global g_Keys := Map(), g_Sent := [], g_Waits := [], g_Clicks := 0
+global g_Keys := Map(), g_Sent := [], g_Waits := [], g_WaitOpts := [], g_Clicks := 0
 global g_ProcName := "Code.exe", g_ProcPath := "C:\Apps\Code.exe"
 global g_ClassName := "Chrome_WidgetWin_1", g_DittoRunning := true, g_Debugging := false
 global g_CapsLockPress := 0, g_ActiveWindow := 1, g_Timers := Map(), g_Actions := []
@@ -91,17 +96,24 @@ GetKeyState(key, mode := "") {
     normalized := StrLower(key)
     if normalized = "control"
         normalized := "ctrl"
-    if normalized = "capslock" && mode != "P"
+    if normalized = "capslock" && mode = "T"
         return g_Keys.Get("toggle", false)
+    if mode != "P"
+        throw Error("GetKeyState requires explicit physical mode P: " . key . " / " . mode)
     return g_Keys.Get(normalized, false)
 }
 Send(keys) {
     global g_Sent
     g_Sent.Push(keys)
 }
+SendText(text) {
+    global g_Sent
+    g_Sent.Push("TEXT:" . text)
+}
 KeyWait(key, options := "") {
-    global g_Waits
+    global g_Waits, g_WaitOpts
     g_Waits.Push(key)
+    g_WaitOpts.Push(options)
     return true
 }
 Click(args*) {
@@ -151,13 +163,14 @@ Assert(condition, name) {
     g_AssertCount++
 }
 ResetKeys(ctrl := false, shift := false, alt := false, win := false, caps := true) {
-    global g_Keys, g_Sent, g_Waits, g_Actions
+    global g_Keys, g_Sent, g_Waits, g_WaitOpts, g_Actions
     ResetCapsLockPress()
     g_Keys := Map("ctrl", ctrl, "shift", shift, "alt", alt, "lwin", win, "rwin", false, "capslock", caps)
     if caps
         BeginCapsLockPress(ctrl || shift || alt || win)
     g_Sent := []
     g_Waits := []
+    g_WaitOpts := []
     g_Actions := []
 }
 SelectedModule(key) {
@@ -370,7 +383,67 @@ try {
     FixtureContextMenu()
     Assert(g_Sent.Length = 1 && g_Sent[1] = "{AppsKey}", "context menu follows keyboard focus")
     Assert(g_Clicks = 0, "context menu does not click at cursor")
-    Assert(g_Waits.Length = 1 && g_Waits[1] = "Enter", "context menu single action")
+    Assert(g_Waits.Length = 1 && g_Waits[1] = "Enter" && g_WaitOpts[1] = "", "context menu single action")
+
+    ; 快速重复 (<350ms) 竞态保护：首次按压前的历史键不影响短按 Esc；按住期间穿插未注册键或修饰键后，即使重复把 A_PriorKey 刷回 CapsLock 也不误发 Esc。
+    ResetKeys(false, false, false, false, false)
+    g_Keys["capslock"] := true
+    BeginCapsLockPress(false, "a")
+    Assert(EndCapsLockPress("CapsLock"), "prior typing before initial CapsLock down still allows tap Esc")
+    ResetCapsLockPress()
+    BeginCapsLockPress(false, "a")
+    BeginCapsLockPress(false, "CapsLock")
+    Assert(EndCapsLockPress("CapsLock"), "clean auto-repeat without intervening key preserves tap Esc")
+    ResetCapsLockPress()
+    BeginCapsLockPress(false, "a")
+    BeginCapsLockPress(false, "v")
+    Assert(!EndCapsLockPress("CapsLock"), "auto-repeat after unregistered key locks Used and blocks Esc")
+    ResetCapsLockPress()
+    BeginCapsLockPress(false, "a")
+    BeginCapsLockPress(true, "CapsLock")
+    Assert(!EndCapsLockPress("CapsLock"), "auto-repeat with modifier held locks Used and blocks Esc")
+
+    ; 跨进程切窗等待带 T1 超时，防止切入高完整性窗口丢失 Up 后卡死热键线程。
+    ResetKeys()
+    FixtureSublime()
+    Assert(g_Waits.Length = 1 && g_Waits[1] = "e" && g_WaitOpts[1] = "T1", "cross-window switch waits with T1 timeout")
+
+    ; 非 Codex 窗口消费 Ctrl + CapsLock + X，避免误穿透为 Ctrl + X 剪切代码。
+    ResetKeys(true)
+    g_ProcName := "ChatGPT.exe", g_ProcPath := packagePath . "ChatGPT.exe"
+    Assert(SelectedModule("^x") = "codex.ahk", "Codex owns Ctrl+Caps+X")
+    g_ProcName := "Code.exe", g_ProcPath := "C:\Apps\Code.exe"
+    Assert(SelectedModule("^x") = "common-hotkeys.ahk", "non-Codex consumes Ctrl+Caps+X")
+    FixtureGenericCtrlX()
+    Assert(g_Sent.Length = 0 && g_Waits.Length = 1 && g_Waits[1] = "x" && g_WaitOpts[1] = "T1", "non-Codex Ctrl+Caps+X does not cut")
+    ResetKeys(true, false, false, false, false)
+    Assert(SelectedModule("^x") = "", "native Ctrl+X untouched when Caps released")
+
+    ; *Backspace 保留 Ctrl / Shift 修饰，不泄漏 Alt。
+    for spec in [[false, false, false, "{Del}"], [true, false, false, "^{Del}"],
+        [false, true, false, "+{Del}"], [true, true, false, "^+{Del}"], [false, false, true, "{Del}"]] {
+        ResetKeys(spec[1], spec[2], spec[3])
+        FixtureBackspace()
+        Assert(g_Sent.Length = 1 && g_Sent[1] = spec[4], "Backspace modifiers " . spec[4])
+    }
+
+    ; 符号输入统一使用 SendText，避免中文输入法与大写锁定干扰。
+    ResetKeys()
+    FixtureQuotes()
+    Assert(g_Sent.Length = 2 && g_Sent[1] = 'TEXT:""' && g_Sent[2] = "{Left}", "quotes use SendText and center cursor")
+    ResetKeys()
+    FixtureEqualOrBraces()
+    Assert(g_Sent.Length = 1 && g_Sent[1] = "TEXT:=", "N outputs literal =")
+    ResetKeys(false, false, true)
+    FixtureEqualOrBraces()
+    Assert(g_Sent.Length = 2 && g_Sent[1] = "TEXT:{}" && g_Sent[2] = "{Left}", "Alt+N outputs literal {} and centers cursor")
+    ResetKeys()
+    FixtureUnderscore()
+    Assert(g_Sent.Length = 1 && g_Sent[1] = "TEXT:_", "M outputs literal _")
+    ResetKeys(false, false, true)
+    FixtureUnderscore()
+    Assert(g_Sent.Length = 1 && g_Sent[1] = "TEXT:m_", "Alt+M outputs literal m_")
+
     FileAppend("PASS " . g_AssertCount . " hotkey behavior assertions" . Chr(10), "*", "UTF-8")
     ExitApp(0)
 } catch as fixtureFailure {

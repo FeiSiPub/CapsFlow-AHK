@@ -31,13 +31,16 @@ ResetCapsLockPress() {
     SetTimer(WatchCapsLockPress, 0)
 }
 
-BeginCapsLockPress(modified := false) {
+BeginCapsLockPress(modified := false, priorKey := "") {
     global g_CapsLockPress
     if !GetKeyState("CapsLock", "P")
         return
     now := A_TickCount
     if g_CapsLockPress && IsCapsLockContextCurrent(g_CapsLockPress) {
         ; 重复按下只刷新活动时间，不能重置 Esc 计时或清除已使用标记。
+        ; 若重复前穿插过其他按键或附加了修饰键，锁定为已使用，防止自动重复覆盖 A_PriorKey 后误发 Esc。
+        if modified || (priorKey != "" && priorKey != "CapsLock")
+            g_CapsLockPress.Used := true
         g_CapsLockPress.LastActivity := now
         return
     }

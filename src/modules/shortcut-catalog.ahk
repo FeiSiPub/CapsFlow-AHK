@@ -25,7 +25,7 @@ GetShortcutCatalog() {
         ["导航编辑", "Shift + CapsLock + 导航键", "选择文本", "全局", "I/J/K/L/O/P 与 Space 均可加 Shift 选择；加 Ctrl 按词、段或文档边界选择"],
         ["导航编辑", "Alt + CapsLock + I / J / K / L", "选择文本（兼容）", "全局", "沿用 Alt 选择；Codex 的纯 Alt+O/P 用于项目选择器和置顶，选到行首/尾统一用 Shift+O/P"],
         ["导航编辑", "CapsLock + Enter", "当前焦点的右键菜单", "全局", "发送 AppsKey，在当前焦点控件打开上下文菜单"],
-        ["导航编辑", "CapsLock + Backspace", "删除", "全局", "发送 Delete"],
+        ["导航编辑", "CapsLock + Backspace", "删除", "全局", "发送 Delete；支持叠加 Ctrl / Shift"],
         ["导航编辑", "Shift + Backspace", "应用原生行为", "全局", "默认交给当前应用；在 config.ahk 的 GetUiSettings() 将 EnableShiftBackspaceDelete 设为 true 可启用旧 Delete 映射"],
         ["导航编辑", "CapsLock + ,", "插入一对双引号", "全局", '插入 "" 且光标自动居中'],
         ["导航编辑", "CapsLock + .", "删除前一个单词", "全局", "发送 Ctrl+Backspace"],

@@ -2,6 +2,8 @@
 #Requires AutoHotkey v2.0
 #WinActivateForce
 #SingleInstance Force
+; 低于 Windows LowLevelHooksTimeout (~300ms)，防止前台无响应窗口拖慢 #HotIf 导致系统静默摘除键盘钩子。
+#HotIfTimeout 100
 
 #Include "%A_ScriptDir%\config.ahk"
 #Include "%A_ScriptDir%\modules\core.ahk"

@@ -1,7 +1,7 @@
 ﻿#HotIf
 
 *CapsLock::BeginCapsLockPress(GetKeyState("Ctrl", "P") || GetKeyState("Alt", "P")
-    || GetKeyState("Shift", "P") || GetKeyState("LWin", "P") || GetKeyState("RWin", "P"))
+    || GetKeyState("Shift", "P") || GetKeyState("LWin", "P") || GetKeyState("RWin", "P"), A_PriorKey)
 *CapsLock Up::
 {
     if EndCapsLockPress(A_PriorKey)
@@ -18,7 +18,7 @@
     MarkCapsLockCombo()
 
     ; 检查是否按住Alt键来切换按键提示模式
-    if GetKeyState("alt") {
+    if GetKeyState("Alt", "P") {
         global g_ShowKeyHints
         g_ShowKeyHints := !g_ShowKeyHints
         if (g_ShowKeyHints) {
@@ -119,7 +119,8 @@
 *Backspace::
 {
     MarkCapsLockCombo()
-    Send("{Del}")  ;删除
+    delModifiers := (GetKeyState("Ctrl", "P") ? "^" : "") . (GetKeyState("Shift", "P") ? "+" : "")
+    Send(delModifiers . "{Del}")  ;删除（保留 Ctrl / Shift 组合）
 }
 
 #HotIf GetUiSettings()["EnableShiftBackspaceDelete"]
@@ -130,7 +131,8 @@
 {
     MarkCapsLockCombo()
     ShowKeyHint("CapsLock + ,", "插入双引号")
-    SendInput('""{Left}')   ; 插入双引号并自动居中光标
+    SendText('""')
+    Send("{Left}")   ; 插入双引号并自动居中光标
 }
 
 *.::   ;句号
@@ -151,26 +153,27 @@
 *n::       ;等于, #ToDo
 {
     MarkCapsLockCombo()
-    if !GetKeyState("alt")
+    if !GetKeyState("Alt", "P")
     {
         SendText("=") ;等于
     }
     else
     {
-          SendInput("{{}{}}{Left}") ; 插入成对大括号并自动居中光标
+        SendText("{}")
+        Send("{Left}") ; 插入成对大括号并自动居中光标
     }
 }
 
 *m::       ;下划线 #ToDo
 {
     MarkCapsLockCombo()
-    if !GetKeyState("alt")
+    if !GetKeyState("Alt", "P")
     {
-       SendInput("_")
+        SendText("_")
     }
     else
     {
-          SendInput("m_")
+        SendText("m_")
     }
 }
 ;#endregion
@@ -182,21 +185,21 @@ d::
 {
     MarkCapsLockCombo()
     ToggleCodex()
-    KeyWait("d")
+    KeyWait("d", "T1")
 }
 
 e::
 {
     MarkCapsLockCombo()
     ToggleSublimeText()
-    KeyWait("e")
+    KeyWait("e", "T1")
 }
 
 *a:: ; 全局 Antigravity；Alt 组合切换 IDE，包含 VS 环境。
 {
     MarkCapsLockCombo()
-    ToggleAntigravity(GetKeyState("alt"))
-    KeyWait("a")
+    ToggleAntigravity(GetKeyState("Alt", "P"))
+    KeyWait("a", "T1")
 }
 
 *Tab:: ; 往返切换，按住 Ctrl 时轮转
@@ -218,11 +221,17 @@ e::
 *T:: ;启动TickTick
 {
     MarkCapsLockCombo()
-    ActivateTickTick(GetKeyState("alt"))
-    KeyWait("t")
+    ActivateTickTick(GetKeyState("Alt", "P"))
+    KeyWait("t", "T1")
 }
 
-; 远程桌面由操作电脑调度。Ctrl + CapsLock + X 留给 Codex 归档。
+; 远程桌面由操作电脑调度。Ctrl + CapsLock + X 留给 Codex 归档，非 Codex 窗口消费避免误触发剪切。
+^x::
+{
+    MarkCapsLockCombo()
+    KeyWait("x", "T1")
+}
+
 x::
 {
     MarkCapsLockCombo()
@@ -289,6 +298,7 @@ x::
         ShowHelpWindow("远程桌面")
     else
         ShowHelpWindow()
+    KeyWait("0", "T1")
 }
 
 #HotIf IsCapsLockLayerActive()
@@ -296,22 +306,19 @@ x::
 {
     MarkCapsLockCombo()
     ToggleFullScreen()
+    KeyWait("q", "T1")
 }
 
 #HotIf IsCapsLockLayerActive()
 *b::
 {
     MarkCapsLockCombo()
-    if !GetKeyState("alt")
+    if !GetKeyState("Alt", "P")
     {
         ShowKeyHint("CapsLock + B", "启动/切换 Sublime Text")
         ToggleSublimeText()
-        KeyWait("b")
     }
-    else
-    {
-        ; 可以在这里添加其他Alt+CapsLock+B功能
-    }
+    KeyWait("b", "T1")
 }
 
 ; 文件管理场景且 Ditto 正在运行时才使用剪贴板重定向。

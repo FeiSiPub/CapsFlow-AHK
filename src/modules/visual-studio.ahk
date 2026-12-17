@@ -18,7 +18,7 @@
     *F::
     {
         MarkCapsLockCombo()
-        if !GetKeyState("alt")
+        if !GetKeyState("Alt", "P")
         {
             ShowKeyHint("CapsLock + F", "格式化代码 (Format)")
             Send("^e^f")      ;Ctrl+E Ctrl+F  格式化代码Format
@@ -40,7 +40,7 @@
     *g::
     {
         MarkCapsLockCombo()
-        if !GetKeyState("alt")
+        if !GetKeyState("Alt", "P")
         {
             ShowKeyHint("CapsLock + G", "切换大纲展开/折叠")
             Send("^m^m")  ;切换大纲显示展开 Ctrl+M Ctrl+M
@@ -68,7 +68,7 @@
     *c:: ;注记: 查找拼音Cha
     {
         MarkCapsLockCombo()
-        if !GetKeyState("alt")
+        if !GetKeyState("Alt", "P")
         {
             ShowKeyHint("CapsLock + C", "查找当前文档")
             Send("!\")     ;Alt+\ 查找当前文档
@@ -83,7 +83,7 @@
     *w::
     {
         MarkCapsLockCombo()
-        if !GetKeyState("alt")
+        if !GetKeyState("Alt", "P")
         {
             ShowKeyHint("CapsLock + W", "块注释/取消块注释")
             Send("^+/")  ;块注释
@@ -98,7 +98,7 @@
     *s::
     {
         MarkCapsLockCombo()
-        if !GetKeyState("alt")
+        if !GetKeyState("Alt", "P")
         {
             ShowKeyHint("CapsLock + S", "跳转到上次编辑位置")
             Send("^+{Backspace}")      ;切换到 Ctrl+Shift+Backspace  上一次编辑的地方
@@ -113,7 +113,7 @@
     *v::
     {
         MarkCapsLockCombo()
-        if !GetKeyState("alt")      ;FindReference查找引用
+        if !GetKeyState("Alt", "P")      ;FindReference查找引用
         {
             ShowKeyHint("CapsLock + V", "查找引用 (Find References)")
             Send("+{F12}")    ;Shift+F12
@@ -128,7 +128,7 @@
     *h::
     {
         MarkCapsLockCombo()
-        if !GetKeyState("alt")
+        if !GetKeyState("Alt", "P")
         {
             ShowKeyHint("CapsLock + H", "高亮显示 (Highlight)")
             Send("+!{F11}")     ;Shift+Alt+F11  高代显示
@@ -161,7 +161,7 @@
 *Z::   ;Peek Declaration / ReSharper
 {
     MarkCapsLockCombo()
-    if !GetKeyState("alt")
+    if !GetKeyState("Alt", "P")
     {
         ShowKeyHint("CapsLock + Z", "速览定义 (Peek Definition)")
         Send("!{F12}")  ; Alt + F12：速览定义。在当前窗口弹出小窗查看定义，无需离开当前代码。
@@ -261,6 +261,7 @@
 {
     MarkCapsLockCombo()
     ToggleFullScreen()
+    KeyWait("q", "T1")
 }
 
 #HotIf IsCapsLockLayerActive() && IsVisualStudioActive()

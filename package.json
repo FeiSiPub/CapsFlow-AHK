@@ -1,7 +1,7 @@
 {
   "name": "capsflow-ahk",
   "private": true,
-  "version": "4.1.0",
+  "version": "4.1.1",
   "license": "Apache-2.0",
   "scripts": {
     "check:autohotkey": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/validate.ps1",

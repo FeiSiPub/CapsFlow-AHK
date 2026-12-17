@@ -139,7 +139,7 @@ IsDittoRedirectActive() {
 
 ; A 触发 Antigravity；Alt 组合或显式参数选择 IDE。
 ToggleAntigravity(useIde := "") {
-    resolvedIde := (useIde = "") ? GetKeyState("alt") : !!useIde
+    resolvedIde := (useIde = "") ? GetKeyState("Alt", "P") : !!useIde
     ToggleConfiguredApp(resolvedIde ? "Antigravity IDE" : "Antigravity")
 }
 
@@ -170,7 +170,7 @@ ActivateTickTick(isPomodoro := false) {
 ; 智能适配 Visual Studio, VS Code, Antigravity, Antigravity IDE, Sublime Text, Codex 及通用应用
 ; ==============================================================================
 ToggleFullScreen() {
-    isAlt := GetKeyState("Alt")
+    isAlt := GetKeyState("Alt", "P")
     activeHwnd := WinActive("A")
     if !activeHwnd {
         Send(isAlt ? "!+{Enter}" : "{F11}")

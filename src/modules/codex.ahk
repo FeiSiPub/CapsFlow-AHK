@@ -20,7 +20,7 @@
 *y::
 {
     MarkCapsLockCombo()
-    if !GetKeyState("alt")
+    if !GetKeyState("Alt", "P")
     {
         ShowKeyHint("CapsLock + Y", "Codex: 复制会话路径 (Ctrl+Alt+Shift+C)")
         Send("^!+c")
@@ -143,7 +143,7 @@
 *b::
 {
     MarkCapsLockCombo()
-    if !GetKeyState("alt")
+    if !GetKeyState("Alt", "P")
     {
         ShowKeyHint("CapsLock + B", "Codex: 切换会话/标签视图 (Ctrl+Alt+B)")
         Send("^!b")
@@ -181,7 +181,7 @@
 
 HandleCodexThreadSwitch(num) {
     MarkCapsLockCombo()
-    if !GetKeyState("alt")
+    if !GetKeyState("Alt", "P")
     {
         ShowKeyHint("CapsLock + " . num, "Codex: 切换到会话 " . num . " (Ctrl+" . num . ")")
         Send("^" . num)
@@ -211,7 +211,7 @@ HandleCodexThreadSwitch(num) {
 *0::
 {
     MarkCapsLockCombo()
-    if !GetKeyState("alt")
+    if !GetKeyState("Alt", "P")
     {
         ShowKeyHint("CapsLock + 0", "Codex: 快捷键速查 (Codex 增强)")
         ShowCodexHelpWindow()
@@ -221,6 +221,7 @@ HandleCodexThreadSwitch(num) {
         ShowKeyHint("Alt + CapsLock + 0", "Codex: 官方原生快捷键 (Ctrl+/)")
         Send("^/")
     }
+    KeyWait("0", "T1")
 }
 
 #HotIf ; 重置条件
