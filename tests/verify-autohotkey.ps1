@@ -334,7 +334,7 @@ try {
             if ($line -match '^#HotIf(.*)$') { $context = ($Matches[1] -split ';')[0].Trim() }
             if ($line -match '(?i)^(\*a|\*Tab|d|e|[+!]?x)::') { Assert-Condition ($context -ceq 'IsCapsLockLayerActive()') '通用应用及 RDP 热键必须经过统一的 CapsLock 功能层判断' }
         }
-        Assert-Condition ([regex]::IsMatch($common, '(?m)^\s*ToggleAntigravity\(')) '缺少全局 A 的 Antigravity 映射'
+        Assert-Condition ($common -match '(?m)^\*a::[^\r\n]*\s*\{\s*RunCapsLockAction\("a", ToggleAntigravity\)') '缺少全局 A 的 Antigravity 映射'
         $tab = [regex]::Match($common, '(?sm)^\*Tab::.*?^\}').Value
         Assert-Condition ($tab.Contains('GetKeyState("Ctrl", "P")') -and $tab.Contains('GetKeyState("Shift", "P")') -and
             $tab.Contains('DispatchRemoteDesktopAction("rdp-focus-toggle")') -and
@@ -344,8 +344,8 @@ try {
         Assert-Condition (([regex]::Matches($moduleSource, '(?im)^\s*\*Tab\s*::')).Count -eq 1 -and
             $common -match '(?ms)^x::[^}]*DispatchRemoteDesktopAction\("rdp-toggle"\)') 'Tab 重复绑定或 X 往返映射缺失'
         Assert-Condition ($moduleSource -notmatch '(?im)^\s*#HotIf[^\r\n]*GetKeyState\(\s*"CapsLock"') '热键条件不能绕过功能层直接读取 CapsLock'
-        Assert-Condition ($common -match '(?m)^d::\s*\{\s*MarkCapsLockCombo\(\)\s*ToggleCodex\(' -and
-            $common -match '(?m)^e::\s*\{\s*MarkCapsLockCombo\(\)\s*ToggleSublimeText\(') 'D/E 应分别唤起 Codex 和 Sublime Text'
+        Assert-Condition ($common -match '(?m)^d::\s*\{\s*RunCapsLockAction\("d", ToggleCodex\)' -and
+            $common -match '(?m)^e::\s*\{\s*RunCapsLockAction\("e", ToggleSublimeText\)') 'D/E 应分别唤起 Codex 和 Sublime Text'
         Assert-Condition ($common -match '(?ms)^\+x::[^}]*"rdp-switcher"' -and
             $common -match '(?ms)^!x::[^}]*"rdp-minimize-all"' -and
             $moduleSource -notmatch '(?m)^\s*\*x::' -and

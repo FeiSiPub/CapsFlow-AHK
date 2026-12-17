@@ -1,13 +1,15 @@
 # CapsFlow 全量快捷键与热字串清单
 
 > 归档路径：`./docs/shortcuts.md`
-> 当前键位基线为 4.1.0。应用原生对应命令以当前客户端配置为准。
+> 当前键位基线为 4.1.1。应用原生对应命令以当前客户端配置为准。
 
 下表省略 `CapsLock +` 前缀。`Alt+` 表示额外按住 Alt。全屏 RDP 内的应用热键在远程电脑执行，远程桌面窗口切换由操作电脑执行。
 
 单按 `E` 输入字母，`CapsLock + E` 切换 Sublime Text。调度远程桌面或切换 Windows 会话后，请松开再按 CapsLock。连续 5 秒没有 CapsLock 按下事件或导航操作时，旧按压会失效。[功能层恢复说明](capslock-layer-recovery.md)
 
 ## 应用入口
+
+按住 CapsLock 时，D、E、A、T、B、Q 和 0 每次按下只执行一次。松开动作键再按即可再次执行，无需松开 CapsLock。导航键仍可长按连发。
 
 | 键位 | 功能与范围 |
 | --- | --- |
@@ -55,8 +57,8 @@
 | Shift + 导航键位 | I/J/K/L/O/P 与 Space 均发送 Shift 选区；再加 Ctrl 按词、段或文档边界选择 |
 | Alt + I/J/K/L | 兼容既有 Alt 选区习惯；Ctrl+Alt 按词选择 |
 | Enter | 发送 AppsKey，在当前焦点控件打开上下文菜单 |
-| Backspace | Delete |
-| Shift+Backspace（不需 CapsLock） | 默认交给当前应用。运行目录的 `local.ini` 中在 `[UI]` 下设置 `EnableShiftBackspaceDelete=1` 可启用旧 Delete 映射 |
+| Backspace | 发送 `Delete`，保留 Ctrl 和 Shift。例如 `Shift+CapsLock+Backspace` 发送 `Shift+Delete` |
+| Shift+Backspace（未按 CapsLock） | 默认交给当前应用。在运行目录的 `local.ini` 中将 `[UI]` 下的 `EnableShiftBackspaceDelete` 设为 `1` 可启用旧 Delete 映射。此设置只在 CapsLock 功能层外生效 |
 | 逗号 | 插入一对双引号并自动居中光标 (`""{Left}`) |
 | 句号 | `Ctrl+Backspace` 删除前一个单词 |
 | 分号 | 插入 `// ` |

@@ -46,7 +46,7 @@ BeginCapsLockPress(modified := false, priorKey := "") {
     }
     hwnd := WinActive("A")
     g_CapsLockPress := {Started: now, LastActivity: now, Used: modified,
-        Window: hwnd, RemoteDesktop: IsRemoteDesktopActive(hwnd)}
+        Window: hwnd, RemoteDesktop: IsRemoteDesktopActive(hwnd), HeldActions: Map()}
     SetTimer(WatchCapsLockPress, 100)
 }
 
@@ -89,6 +89,26 @@ MarkCapsLockCombo(navigation := false) {
         g_CapsLockPress.Used := true
         if navigation
             g_CapsLockPress.LastActivity := A_TickCount
+    }
+}
+
+; 切窗后同一动作键可能命中另一个 #HotIf 变体。它们共享本次按压的记录，直到动作键松开。
+RunCapsLockAction(key, action) {
+    global g_CapsLockPress
+    press := g_CapsLockPress
+    if !press || press.HeldActions.Has(key)
+        return
+    MarkCapsLockCombo()
+    press.HeldActions[key] := true
+    try {
+        action.Call()
+        ; 超时只用于复查原按压。丢失动作键 Up 时，取消、过期或重新按下 CapsLock 都能结束等待。
+        while g_CapsLockPress = press && IsCapsLockLayerActive() {
+            if KeyWait(key, "T1")
+                break
+        }
+    } finally {
+        press.HeldActions.Delete(key)
     }
 }
 

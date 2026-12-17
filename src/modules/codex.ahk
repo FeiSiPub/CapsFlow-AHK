@@ -142,16 +142,15 @@
 ; 官方快捷键: Ctrl + Shift + B
 *b::
 {
-    MarkCapsLockCombo()
-    if !GetKeyState("Alt", "P")
-    {
-        ShowKeyHint("CapsLock + B", "Codex: 切换会话/标签视图 (Ctrl+Alt+B)")
-        Send("^!b")
-    }
-    else
-    {
-        ShowKeyHint("Alt + CapsLock + B", "Codex: 循环工作区布局 (Ctrl+Shift+B)")
-        Send("^+b")
+    RunCapsLockAction("b", SwitchCodexView)
+    SwitchCodexView() {
+        if !GetKeyState("Alt", "P") {
+            ShowKeyHint("CapsLock + B", "Codex: 切换会话/标签视图 (Ctrl+Alt+B)")
+            Send("^!b")
+        } else {
+            ShowKeyHint("Alt + CapsLock + B", "Codex: 循环工作区布局 (Ctrl+Shift+B)")
+            Send("^+b")
+        }
     }
 }
 
@@ -210,18 +209,16 @@ HandleCodexThreadSwitch(num) {
 ; 官方快捷键: Ctrl + / (Show shortcuts / 官方全量快捷键速查)
 *0::
 {
-    MarkCapsLockCombo()
-    if !GetKeyState("Alt", "P")
-    {
-        ShowKeyHint("CapsLock + 0", "Codex: 快捷键速查 (Codex 增强)")
-        ShowCodexHelpWindow()
+    RunCapsLockAction("0", ShowCodexShortcuts)
+    ShowCodexShortcuts() {
+        if !GetKeyState("Alt", "P") {
+            ShowKeyHint("CapsLock + 0", "Codex: 快捷键速查 (Codex 增强)")
+            ShowCodexHelpWindow()
+        } else {
+            ShowKeyHint("Alt + CapsLock + 0", "Codex: 官方原生快捷键 (Ctrl+/)")
+            Send("^/")
+        }
     }
-    else
-    {
-        ShowKeyHint("Alt + CapsLock + 0", "Codex: 官方原生快捷键 (Ctrl+/)")
-        Send("^/")
-    }
-    KeyWait("0", "T1")
 }
 
 #HotIf ; 重置条件
