@@ -58,6 +58,7 @@ function Get-AhkManagedFiles {
         'modules\snippets.ahk',
         'modules\session.ahk',
         'assets\capsflow.ico',
+        'assets\capsflow-ahk.ico',
         'assets\startup.wav',
         'capsflow.ahk'
     )) {

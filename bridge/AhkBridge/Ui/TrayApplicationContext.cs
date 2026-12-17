@@ -10,6 +10,7 @@ public sealed class TrayApplicationContext : ApplicationContext
 {
     private readonly BridgeServiceController _controller;
     private readonly Icon _appIcon;
+    private readonly Icon _trayIcon;
     private readonly NotifyIcon _notifyIcon;
     private readonly BridgeControlForm _form;
     private readonly SynchronizationContext _uiSyncContext;
@@ -28,11 +29,13 @@ public sealed class TrayApplicationContext : ApplicationContext
     {
         _controller = controller;
         _appIcon = LoadApplicationIcon();
+        // 按系统小图标尺寸选帧，100% 缩放时直接用原版 16×16 像素图。
+        _trayIcon = new Icon(_appIcon, SystemInformation.SmallIconSize);
         _form = new BridgeControlForm(_controller, _appIcon, hideOnClose: true, repoRoot);
         _uiSyncContext = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
         _notifyIcon = new NotifyIcon
         {
-            Icon = _appIcon,
+            Icon = _trayIcon,
             Visible = true,
             ContextMenuStrip = BuildContextMenu()
         };
@@ -235,7 +238,7 @@ public sealed class TrayApplicationContext : ApplicationContext
             }
         }
 
-        return SystemIcons.Application;
+        return (Icon)SystemIcons.Application.Clone();
     }
 
     protected override void Dispose(bool disposing)
@@ -245,6 +248,8 @@ public sealed class TrayApplicationContext : ApplicationContext
             _shutdownCts.Cancel();
             _shutdownCts.Dispose();
             _notifyIcon.Dispose();
+            _trayIcon.Dispose();
+            _appIcon.Dispose();
         }
         base.Dispose(disposing);
     }

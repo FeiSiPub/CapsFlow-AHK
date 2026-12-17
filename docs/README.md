@@ -61,10 +61,10 @@ flowchart TD
 ### 3.1 桌面手工运行（最直观、推荐）
 - 双击桌面的「CapsFlow 控制面板」打开面板，并按需启动本机 AHK。
 - 已启用开机自启时，也可按 `Win + R` 输入 `shell:startup`，双击 `CapsFlow.lnk`。直接启动脚本时，使用本机运行目录的 `capsflow.ahk`。
-- **启动成功标志**：
-  1. 播放系统启动提示音（`startup.wav`）；
-  2. 屏幕右上角浮现平滑 HUD 提示：“CapsFlow 已就绪 · CapsLock + 0 查看快捷键”；
-  3. 系统托盘显示蓝色图标；
+- **启动成功标志**
+  1. 默认播放原版启动音（`startup.wav`），可在 [local.ini 中关闭](operations.md#ui-行为工效学与配置)。
+  2. 屏幕右上角显示“已就绪 · CapsLock + 0 查看快捷键”。
+  3. 系统托盘中，绿色小幽灵代表 AHK 脚本，黄色小幽灵代表 AhkBridge。
   4. 按 `CapsLock + 0` 呼出双栏帮助窗口，底部显示「操作电脑」或「远程电脑」。
 
 ### 3.2 开机自启动管理 (CLI)

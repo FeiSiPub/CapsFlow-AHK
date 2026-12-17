@@ -17,6 +17,8 @@ npm run install:autohotkey -- -Role Host
 
 Use Host on a standalone PC or the PC initiating RDP. Choose Remote on the PC accepting RDP. The installer creates a desktop shortcut and starts the script. Add `-NoDesktopShortcut -SkipReload` to stage the installation only. The default runtime is `%LOCALAPPDATA%\CapsFlow\Runtime`. Keep older installations separate. Local overrides live in `local.ini` and trusted executable `local.ahk` files beside the deployed entry point. See [examples](config/examples).
 
+The AHK script uses a green tray icon. AhkBridge uses the yellow StarGate icon. The original startup sound plays by default. Set `StartupSoundEnabled=0` under `[UI]` in `local.ini` to mute it.
+
 Pairing is optional. Only use the HTTP bridge on trusted networks. Never publish the pairing clipboard data or share an installation directory across machines.
 
 Run `npm test` for automated checks. Run `npm run ahkbridge:publish` and then `npm run test:install` for isolated installation tests. To uninstall, close the script and panel, preview with `npm run uninstall:autohotkey`, then append `-- -Apply` to archive managed files. Local settings, backups and the interpreter are preserved.

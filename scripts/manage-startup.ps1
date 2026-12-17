@@ -128,6 +128,7 @@ switch ($Action) {
             $shortcut.TargetPath = $interpreter
             $shortcut.Arguments = '"capsflow.ahk"'
             $shortcut.WorkingDirectory = $targetDir
+            $shortcut.IconLocation = (Join-Path $targetDir 'assets\capsflow-ahk.ico') + ',0'
             $shortcut.Description = 'CapsFlow AutoHotkey'
             $shortcut.Save()
         } finally {

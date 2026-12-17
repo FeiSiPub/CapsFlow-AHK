@@ -33,7 +33,7 @@ npm run install:autohotkey -- -Role Host
 
 - `src/` 包含入口、默认设置和九个功能模块。个人覆盖配置见 [config/examples](config/examples)。
 - `bridge/` 包含 .NET 10 Windows 桌面面板、服务与单元测试。
-- `scripts/` 负责验证、部署、备份和卸载。`npm run assets` 可重新生成图标和声音。
+- `scripts/` 负责验证、部署、备份和卸载。`npm run assets` 校验图标和原版启动音。`npm run assets -- -Rebuild` 从[图标原稿](assets/source)重建 AHK 的绿色图标和 AhkBridge 的黄色图标。
 - `npm test` 执行语法检查、桥接测试和隔离回归。测试会在临时目录模拟文件锁和失败回滚。
 - `npm run ahkbridge:publish` 生成本地 Release 构建，`npm run test:install` 在临时目录验证完整安装与卸载。两者均需已有 Git 提交。
 - 修改热键前请阅读[单键误触发复盘](docs/capslock-layer-recovery.md)。真机键盘、面板与双机验收见[清单](docs/review-and-acceptance.md)。

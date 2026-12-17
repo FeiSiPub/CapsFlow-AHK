@@ -5,7 +5,7 @@
 GetUiSettings() {
     static settings := LoadLocalSettings("UI", Map(
         "StartupDuration", 2000,
-        "StartupSoundEnabled", false,
+        "StartupSoundEnabled", true,
         "NotificationWidth", 360,
         "NotificationMaxHeight", 360,
         "EnableCapsLockEscape", true,
@@ -45,7 +45,7 @@ GetConfiguredPaths() {
         "TickTick", A_ProgramsCommon . "\TickTick\TickTick.lnk",
         "Total Commander", GetTotalCommanderPath(toolsRoot),
         "Everything", GetEverythingPath(toolsRoot),
-        "TrayIcon", assets . "\capsflow.ico",
+        "TrayIcon", assets . "\capsflow-ahk.ico",
         "StartupSound", assets . "\startup.wav"
     ))
 }

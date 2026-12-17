@@ -19,9 +19,9 @@
     "bridge:info": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/pair-bridge.ps1 -Mode HostInfo",
     "bridge:pair": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/pair-bridge.ps1",
     "test:layout": "powershell -NoProfile -ExecutionPolicy Bypass -File tests/verify-hotkey-layout.ps1",
-    "test": "npm run check:autohotkey && npm run ahkbridge:test && npm run test:autohotkey -- -SkipUi",
+    "test": "npm run assets && npm run check:autohotkey && npm run ahkbridge:test && npm run test:autohotkey -- -SkipUi",
     "uninstall:autohotkey": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/uninstall.ps1",
-    "assets": "node scripts/generate-assets.cjs",
+    "assets": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/assets.ps1",
     "test:install": "powershell -NoProfile -ExecutionPolicy Bypass -File tests/verify-install.ps1"
   }
 }

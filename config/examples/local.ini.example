@@ -1,5 +1,5 @@
 [UI]
-StartupSoundEnabled=0
+StartupSoundEnabled=1
 EnableLockScreenDisplayOff=0
 CapsLockEscapeTimeout=350
 

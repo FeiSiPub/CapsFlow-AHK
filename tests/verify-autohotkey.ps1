@@ -532,6 +532,31 @@ try {
         $savedEntry = @(Get-ChildItem -LiteralPath (Join-Path $target 'Backup') -Recurse -File -Filter 'capsflow.ahk')
         Assert-Condition ($savedEntry.Count -eq 1 -and [IO.File]::ReadAllText($savedEntry[0].FullName) -eq 'legacy entry') '缺少原入口备份'
         Invoke-AhkValidation -Interpreter $interpreter -ScriptPath (Join-Path $target 'capsflow.ahk') -WorkingDirectory $fixtureRoot
+
+        # 分别验证源码和部署后的资源路径、默认启动音和本地静音。只加载图标，不播放声音。
+        Write-Fixture (Join-Path $target 'local.ini') "[UI]`r`nStartupSoundEnabled=0`r`n"
+        foreach ($dir in @((Join-Path $source 'src'), $target)) {
+            $probe = Join-Path $dir 'asset-probe.ahk'
+            Write-Fixture $probe @'
+#Requires AutoHotkey v2.0
+#NoTrayIcon
+#Include "%A_ScriptDir%\config.ahk"
+paths := GetConfiguredPaths()
+if GetUiSettings()["StartupSoundEnabled"] != Integer(A_Args[1]) || !FileExist(paths["StartupSound"])
+    ExitApp(1)
+SplitPath(paths["TrayIcon"], &iconFile)
+if iconFile != "capsflow-ahk.ico"
+    ExitApp(3)
+icon := LoadPicture(paths["TrayIcon"], "w16 h16", &kind)
+if !icon || kind != 1
+    ExitApp(2)
+DllCall("DestroyIcon", "Ptr", icon)
+ExitApp(0)
+'@
+            $sound = [int]($dir -ne $target)
+            $result = Invoke-AhkProcess -Interpreter $interpreter -Arguments ('/ErrorStdOut=UTF-8 "' + $probe + '" ' + $sound)
+            Assert-Condition ($result.ExitCode -eq 0) "资源加载失败：$dir ($($result.ExitCode)) $($result.ErrorText)"
+        }
     }
 
     Check '重复部署跳过未变且被占用的资源' {

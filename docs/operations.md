@@ -58,7 +58,13 @@ npm run deploy:autohotkey -- -Role Host -RequireBridge -DryRun
 
 ## UI 行为、工效学与配置
 
-在运行目录放置 [local.ini](../config/examples/local.ini.example) 的副本，使用 UTF-16 LE 或纯 ASCII 保存。数值开关使用 0 和 1。默认启动声音关闭，锁屏息屏开启，Shift+Backspace 删除功能关闭。应用路径支持绝对路径。个人热字串可复制 [示例](../config/examples/local.example.ahk) 到运行目录并改名为 `local.ahk`。这是可执行代码，只使用自己信任的内容。重载后生效。
+把 [local.ini 示例](../config/examples/local.ini.example) 复制到运行目录并改名为 `local.ini`。直接运行源码时放在 `src` 下。使用 UTF-16 LE 或纯 ASCII 保存，重载脚本后生效。
+
+- 脚本启动或重载时默认播放 StarGate 原版提示音。要静音，在 `[UI]` 下设置 `StartupSoundEnabled=0`。更新会保留已有设置。
+- AHK 脚本的托盘图标为绿色，AhkBridge 为黄色。可在 `[Paths]` 下用 `TrayIcon` 和 `StartupSound` 指定 AHK 自用的 ICO 和 WAV 文件绝对路径。
+- 其他数值开关使用 0 和 1。锁屏息屏默认开启，Shift+Backspace 删除功能默认关闭。应用路径支持绝对路径。
+
+个人热字串可复制 [示例](../config/examples/local.example.ahk) 到运行目录并改名为 `local.ahk`。这是可执行代码，只使用自己信任的内容。重载后生效。
 
 ## 自启与卸载
 
