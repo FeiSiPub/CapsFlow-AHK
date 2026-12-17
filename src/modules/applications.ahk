@@ -799,7 +799,7 @@ ExecuteRemoteBridgeHttpPost(targetUrl, token, action) {
 }
 
 OnRemoteBridgeCopyData(wParam, lParam, msg, hwnd) {
-    ; 仅接受来自本机 AhkBridge.exe 的约定 Magic (0x53474252 = 'SGBR')
+    ; Magic (0x53474252 = 'SGBR') 用于识别消息格式，不能据此确认发送进程的身份。
     if (lParam = 0)
         return 0
     dwData := NumGet(lParam, 0, "UPtr")
@@ -817,7 +817,7 @@ OnRemoteBridgeCopyData(wParam, lParam, msg, hwnd) {
     if !IsSupportedRemoteBridgeAction(action)
         return 0
 
-    ; 异步投递窗口激活，确保 SendMessageTimeout 立即收到 ACK=1
+    ; 先向桥接端确认指令已入队，窗口操作留给定时器执行。ACK=1 时焦点可能还未切换。
     SetTimer(() => DispatchRemoteDesktopAction(action, true), -1)
     return 1
 }

@@ -44,6 +44,8 @@ BeginCapsLockPress(modified := false, priorKey := "") {
         g_CapsLockPress.LastActivity := now
         return
     }
+    ; 首次按下时的 A_PriorKey 可能来自上一次输入，只有重复按下时才用它判断组合。
+    ; Started 固定用于判断短按 Esc。LastActivity 可由 CapsLock 重复按下和连续导航续期。
     hwnd := WinActive("A")
     g_CapsLockPress := {Started: now, LastActivity: now, Used: modified,
         Window: hwnd, RemoteDesktop: IsRemoteDesktopActive(hwnd), HeldActions: Map()}
@@ -62,6 +64,7 @@ IsCapsLockContextCurrent(press) {
 }
 
 ; 所有 CapsLock 热键在 #HotIf 选路时统一判断，条件不成立时由当前应用接收原键。
+; RDP 切窗可能丢失 Up，钩子仍报告物理按下。必须同时有脚本记录，避免单按 E 误切应用。
 IsCapsLockLayerActive() {
     global g_CapsLockPress
     if !IsSet(g_CapsLockPress) || !g_CapsLockPress
@@ -92,7 +95,8 @@ MarkCapsLockCombo(navigation := false) {
     }
 }
 
-; 切窗后同一动作键可能命中另一个 #HotIf 变体。它们共享本次按压的记录，直到动作键松开。
+; 用于每次按下只执行一次的动作。需要连发的导航键走 SendNavigation。
+; 例如在 Codex 按 CapsLock+0 打开帮助后，重复事件可能命中通用映射。两处须传入相同的 key。
 RunCapsLockAction(key, action) {
     global g_CapsLockPress
     press := g_CapsLockPress
@@ -102,12 +106,14 @@ RunCapsLockAction(key, action) {
     press.HeldActions[key] := true
     try {
         action.Call()
-        ; 超时只用于复查原按压。丢失动作键 Up 时，取消、过期或重新按下 CapsLock 都能结束等待。
+        ; T1 超时只表示尚未观察到松键。此时退出会让长按超过一秒的动作再次触发。
+        ; 等待期间可能丢失 Up 或开始新按压，先核对对象身份，再检查原按压是否仍有效。
         while g_CapsLockPress = press && IsCapsLockLayerActive() {
             if KeyWait(key, "T1")
                 break
         }
     } finally {
+        ; 只清理原按压中的这个键，保留同时按住的其他动作键和新按压的记录。
         press.HeldActions.Delete(key)
     }
 }

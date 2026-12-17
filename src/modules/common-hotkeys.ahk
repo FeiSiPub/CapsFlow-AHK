@@ -123,7 +123,8 @@
     Send(delModifiers . "{Del}")  ;删除（保留 Ctrl / Shift 组合）
 }
 
-; 独立的 Shift+Backspace 优先于通配映射，仅允许它在 CapsLock 层外生效。
+; +BackSpace 的匹配优先级高于 *Backspace。旧映射须排除功能层，
+; 否则开启该选项后，Shift+CapsLock+Backspace 会丢失 Shift，无法发送预期的 Shift+Delete。
 #HotIf GetUiSettings()["EnableShiftBackspaceDelete"] && !IsCapsLockLayerActive()
 +BackSpace:: Send("{Del}")
 #HotIf IsCapsLockLayerActive()
