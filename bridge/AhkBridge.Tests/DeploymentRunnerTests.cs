@@ -58,6 +58,24 @@ public sealed class DeploymentRunnerTests : IDisposable
         Assert.Equal(new[] { "-Action", "Disable", "-DestinationDirectory", @"C:\Ahk", "-AutoHotkeyPath", @"C:\Ahk\AutoHotkey.exe" }, optionsArgs);
     }
 
+    [Fact]
+    public async Task RunScriptStreamingAsync_UsesRepositoryRootAsWorkingDirectory()
+    {
+        var moduleDir = Path.Combine(_tempRoot, "nested", "CapsFlow-AHK");
+        Directory.CreateDirectory(Path.Combine(moduleDir, "scripts"));
+        File.WriteAllText(Path.Combine(moduleDir, "scripts", "probe-cwd.ps1"), "[Console]::Out.WriteLine((Get-Location).Path)");
+
+        var lines = new List<string>();
+        var exitCode = await DeploymentRunner.RunScriptStreamingAsync(
+            moduleDir,
+            Path.Combine("scripts", "probe-cwd.ps1"),
+            Array.Empty<string>(),
+            (line, isErr) => { if (!isErr) lines.Add(line); });
+
+        Assert.Equal(0, exitCode);
+        Assert.Equal(new[] { Path.GetFullPath(moduleDir) }, lines);
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_tempRoot))

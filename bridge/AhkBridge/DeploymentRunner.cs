@@ -253,7 +253,7 @@ public static class DeploymentRunner
         var startInfo = new ProcessStartInfo
         {
             FileName = "powershell.exe",
-            WorkingDirectory = Path.GetFullPath(Path.Combine(moduleRoot, "..", "..")),
+            WorkingDirectory = Path.GetFullPath(moduleRoot),
             UseShellExecute = false,
             CreateNoWindow = redirectOutput,
             RedirectStandardOutput = redirectOutput,
