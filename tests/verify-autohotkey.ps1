@@ -767,6 +767,12 @@ ExitApp(0)
             -Arguments ('-NoProfile -ExecutionPolicy Bypass -File "' + $manageScript + '" -Action Enable -DestinationDirectory "' + $uiaBox + '" -AutoHotkeyPath "' + $interpreter + '" -UiaInterpreterPath "' + $patchedOnly + '"')
         Assert-Condition ($untrustedRes.ExitCode -ne 0 -and $untrustedRes.ErrorText.Contains('受保护系统目录')) '未拦截非受信任系统目录的 UIAccess 路径'
 
+        # 受保护目录内的非约定文件名也要拒绝，防止 Enable 覆盖、Disable 删除其他程序。路径不存在，不会写入任何文件。
+        $wrongLeafPath = Join-Path $env:ProgramFiles 'CapsFlow\notepad.exe'
+        $wrongLeafRes = Invoke-AhkProcess -Interpreter (Get-Command powershell.exe).Source -TimeoutMilliseconds 30000 `
+            -Arguments ('-NoProfile -ExecutionPolicy Bypass -File "' + $manageScript + '" -Action Enable -DestinationDirectory "' + $uiaBox + '" -AutoHotkeyPath "' + $interpreter + '" -UiaInterpreterPath "' + $wrongLeafPath + '"')
+        Assert-Condition ($wrongLeafRes.ExitCode -ne 0 -and $wrongLeafRes.ErrorText.Contains('文件名必须为')) '未拦截非约定文件名的 UIAccess 目标路径'
+
         $isAdminNow = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
         if (-not $isAdminNow) {
             $nonAdminRes = Invoke-AhkProcess -Interpreter (Get-Command powershell.exe).Source -TimeoutMilliseconds 30000 `
