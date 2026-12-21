@@ -97,6 +97,7 @@ npm run autohotkey:uiaccess:disable
 - **安全与权限边界**：`enable` 会在 `%ProgramFiles%\CapsFlow\AutoHotkey_UIA.exe` 生成开启 `uiAccess="true"` 清单的解释器副本，使用一次性不可导出证书完成本地签名后**立即销毁私钥（`-DeleteKey`）**，仅在 `LocalMachine\Root` 保留公钥用于系统校验；随后通过桌面 `explorer.exe` 拉起实例（`TokenUIAccess=1` 且非管理员高完整性），子应用继续保持普通用户权限与正常拖拽。
 - **日常更新与自动降级**：启用后，日常在普通终端运行 `npm run install:autohotkey` 或 `autohotkey:startup:enable` 会自动沿用 `UIAccess` 模式重载与配置自启；若受信任二进制缺失或签名失效，启动逻辑会自动告警并平滑回退至运行目录的普通 `AutoHotkey.exe`，不会阻断日常按键功能。
 - **Host 桥接兼容**：操作电脑启用 `UIAccess` 后，主窗口已通过 `ChangeWindowMessageFilterEx` 仅对 `WM_COPYDATA` 放行 UIPI 过滤，无需提升 `AhkBridge.exe` 权限即可正常接收远程电脑的切窗指令。
+- **信任边界（启用前请知悉）**：`AutoHotkey_UIA.exe` 是被本机信任的 UIAccess 解释器，它执行任意传入的 `.ahk` 脚本。同一用户下的任何程序都能用它运行脚本，并向管理员窗口注入键鼠输入，等同于绕过 UIPI。这与 AutoHotkey 官方安装器的 UI Access 选项风险相同。只在本机账户可信、不运行不可信脚本时启用。证书私钥签名后即销毁，不会被用来再签其他程序。`Enable` / `Disable` 只处理受保护目录下名为 `AutoHotkey_UIA.exe` 的文件，`Disable` 还会先核对清单确为 UIAccess 解释器才删除。
 
 ## 自启与卸载
 

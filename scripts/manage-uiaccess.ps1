@@ -49,6 +49,17 @@ function Test-AhkTrustedUiaLocation {
     return $false
 }
 
+# Enable 会覆盖、Disable 会删除该路径，管理员误传 -UiaInterpreterPath 时不得波及其他程序。
+function Assert-AhkUiaTargetPath {
+    param([Parameter(Mandatory = $true)][string]$Path)
+    if (-not (Test-AhkTrustedUiaLocation -Path $Path)) {
+        throw "Windows 安全策略要求 UIAccess 解释器必须位于受保护系统目录（如 $env:ProgramFiles\CapsFlow\AutoHotkey_UIA.exe），当前路径无效：$Path"
+    }
+    if ((Split-Path -Leaf $Path) -ine 'AutoHotkey_UIA.exe') {
+        throw "UIAccess 解释器文件名必须为 AutoHotkey_UIA.exe，避免误覆盖或误删其他程序：$Path"
+    }
+}
+
 function Get-AhkUiaRootCertificates {
     $store = New-Object System.Security.Cryptography.X509Certificates.X509Store('Root', 'LocalMachine')
     $store.Open([System.Security.Cryptography.X509Certificates.OpenFlags]::ReadOnly)
@@ -159,9 +170,7 @@ try {
         }
 
         'Enable' {
-            if (-not (Test-AhkTrustedUiaLocation -Path $uiaPath)) {
-                throw "Windows 安全策略要求 UIAccess 解释器必须位于受保护系统目录（如 $env:ProgramFiles\CapsFlow\AutoHotkey_UIA.exe），当前路径无效：$uiaPath"
-            }
+            Assert-AhkUiaTargetPath -Path $uiaPath
             if (-not (Test-AhkCurrentAdministrator)) {
                 $cmdHint = Format-AhkElevatedCommandHint -TargetAction 'Enable'
                 throw "启用 UIAccess 需要写入受保护系统目录并注册本机根证书公钥。请在【管理员 PowerShell】中执行：`n  $cmdHint"
@@ -303,6 +312,14 @@ try {
             if ($needsAdmin -and -not (Test-AhkCurrentAdministrator)) {
                 $cmdHint = Format-AhkElevatedCommandHint -TargetAction 'Disable'
                 throw "禁用并清理系统级 UIAccess 组件（移除受保护目录文件、停止 UIAccess 进程及清理根证书）需要管理员权限。请在【管理员 PowerShell】中执行：`n  $cmdHint"
+            }
+
+            # 任何改动之前先确认待删文件确为本脚本生成的 UIAccess 解释器，避免半途失败留下不一致状态。
+            if ([IO.File]::Exists($uiaPath)) {
+                Assert-AhkUiaTargetPath -Path $uiaPath
+                if (-not (Get-AhkEmbeddedManifestInfo -LiteralPath $uiaPath).HasUiAccess) {
+                    throw "拒绝删除：目标文件的清单未启用 uiAccess，不是本脚本生成的解释器，请人工核对：$uiaPath"
+                }
             }
 
             foreach ($procId in $runningPids) {
