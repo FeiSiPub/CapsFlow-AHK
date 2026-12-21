@@ -12,7 +12,8 @@ GetUiSettings() {
         "CapsLockEscapeTimeout", 350,
         "EnableShiftBackspaceDelete", false,
         "EnableLockScreenDisplayOff", true,
-        "LockScreenOffDelayMs", 400
+        "LockScreenOffDelayMs", 400,
+        "EnableUIAccess", false
     ))
     return settings
 }

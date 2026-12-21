@@ -668,6 +668,113 @@ ExitApp(0)
         Assert-Condition ($restored.Count -eq 1 -and $restored[0] -ne $oldProcessId) ('旧实例未恢复：' + $result.ErrorText)
     }
 
+    Check '可选 UIAccess 清单修补、编码保留、降级回退与无静默提权保护' {
+        $uiaBox = Join-Path $fixtureRoot 'uiaccess sandbox'
+        $isolatedOnly = Join-Path $uiaBox 'only-uia'
+        $withSibling = Join-Path $uiaBox 'with-sibling'
+        [void][IO.Directory]::CreateDirectory($isolatedOnly)
+        [void][IO.Directory]::CreateDirectory($withSibling)
+
+        $patchedOnly = Join-Path $isolatedOnly 'AutoHotkey_UIA.exe'
+        Copy-Item -LiteralPath $interpreter -Destination $patchedOnly
+        $beforeManifest = Get-AhkEmbeddedManifestInfo -LiteralPath $patchedOnly
+        Assert-Condition (-not $beforeManifest.HasUiAccess -and $beforeManifest.Languages.Count -ge 1) '基础解释器不应默认开启 uiAccess'
+
+        [CapsFlow.AhkPeManifestHelper]::EnableUiAccessManifest($patchedOnly)
+        $afterManifest = Get-AhkEmbeddedManifestInfo -LiteralPath $patchedOnly
+        Assert-Condition ($afterManifest.HasUiAccess -and ($afterManifest.Languages -join ',') -eq ($beforeManifest.Languages -join ',')) 'RT_MANIFEST 未原地启用 uiAccess=true 或语言项被破坏'
+
+        $tempCert = $null
+        try {
+            Initialize-AhkSecurityModules
+            $tempCert = New-SelfSignedCertificate -Subject 'CN=CapsFlow UIAccess Fixture' -Type CodeSigningCert `
+                -KeyAlgorithm RSA -KeyLength 2048 -HashAlgorithm SHA256 -KeyExportPolicy NonExportable `
+                -CertStoreLocation 'Cert:\CurrentUser\My' -NotAfter (Get-Date).AddYears(1)
+            [void](Set-AuthenticodeSignature -LiteralPath $patchedOnly -Certificate $tempCert -HashAlgorithm SHA256)
+            # 对已签名二进制再次执行清单修补，确认 StripCertificates 可幂等剥离旧签名表
+            [CapsFlow.AhkPeManifestHelper]::EnableUiAccessManifest($patchedOnly)
+            Assert-Condition ((Get-AuthenticodeSignature -LiteralPath $patchedOnly).Status -eq [Management.Automation.SignatureStatus]::NotSigned) '未剥离旧 PE 签名表'
+            Assert-Condition (Get-AhkEmbeddedManifestInfo -LiteralPath $patchedOnly).HasUiAccess '重打补丁后丢失 uiAccess=true'
+        } finally {
+            if ($null -ne $tempCert) {
+                $certPath = Join-Path 'Cert:\CurrentUser\My' $tempCert.Thumbprint
+                if (Test-Path -LiteralPath $certPath) {
+                    Remove-Item -LiteralPath $certPath -DeleteKey -Force -ErrorAction SilentlyContinue
+                }
+            }
+        }
+
+        $rejectedUiaBase = $false
+        try {
+            [void](Resolve-AhkInterpreter -Path $patchedOnly)
+        } catch {
+            $rejectedUiaBase = $_.Exception.Message.Contains('740')
+        }
+        Assert-Condition $rejectedUiaBase '单放 uiAccess=true 解释器时应明确拦截并提示错误 740 原因'
+
+        $siblingUia = Join-Path $withSibling 'AutoHotkey_UIA.exe'
+        $siblingNormal = Join-Path $withSibling 'AutoHotkey.exe'
+        Copy-Item -LiteralPath $patchedOnly -Destination $siblingUia
+        Copy-Item -LiteralPath $interpreter -Destination $siblingNormal
+        Assert-Condition ((Resolve-AhkInterpreter -Path $siblingUia) -ieq [IO.Path]::GetFullPath($siblingNormal)) '存在同目录普通解释器时应自动回退至普通解释器做语法校验'
+
+        # 验证 UTF-16 LE 含中文路径的 local.ini 读写不丢失编码与自定义键
+        $utf16Ini = Join-Path $uiaBox 'local.ini'
+        $initialIni = "[UI]`r`nStartupSoundEnabled=0`r`n`r`n[Paths]`r`nEverything=D:\工具箱\Everything\Everything.exe`r`n"
+        [IO.File]::WriteAllText($utf16Ini, $initialIni, [Text.Encoding]::Unicode)
+        Assert-Condition (-not (Test-AhkUiAccessRequested -DestinationDirectory $uiaBox)) '默认不应请求 UIAccess'
+        Set-AhkLocalIniValue -IniPath $utf16Ini -Section 'UI' -Key 'EnableUIAccess' -Value '1'
+        Assert-Condition (Test-AhkUiAccessRequested -DestinationDirectory $uiaBox) '写入 EnableUIAccess=1 后未生效'
+        $iniBytes = [IO.File]::ReadAllBytes($utf16Ini)
+        Assert-Condition ($iniBytes.Length -ge 2 -and $iniBytes[0] -eq 0xFF -and $iniBytes[1] -eq 0xFE) 'UTF-16 LE BOM 丢失'
+
+        # 未受 LocalMachine\Root 信任或文件不存在时，Resolve-AhkRuntimeInterpreter 必须安全降级回普通解释器
+        $fallbackSpec = Resolve-AhkRuntimeInterpreter -DestinationDirectory $uiaBox -FallbackInterpreter $interpreter -UiaPath $patchedOnly -Quiet
+        Assert-Condition (-not $fallbackSpec.UseUiAccess -and $fallbackSpec.Path -ieq $interpreter) '未信任的 UIAccess 二进制未安全降级至普通解释器'
+
+        $uiaProbe = Join-Path $uiaBox 'uia-probe.ahk'
+        $uiaProbeSource = @'
+#Requires AutoHotkey v2.0
+#SingleInstance Off
+#NoTrayIcon
+#Include "__MODULE_ROOT__\src\config.ahk"
+#Include "__MODULE_ROOT__\src\modules\core.ahk"
+#Include "__MODULE_ROOT__\src\modules\shortcut-catalog.ahk"
+#Include "__MODULE_ROOT__\src\modules\ui.ahk"
+#Include "__MODULE_ROOT__\src\modules\applications.ahk"
+#Include "__MODULE_ROOT__\src\modules\session.ahk"
+if GetUiSettings()["EnableUIAccess"] != 1
+    ExitApp(11)
+if GetConfiguredPaths()["Everything"] != "D:\工具箱\Everything\Everything.exe"
+    ExitApp(12)
+if IsCurrentProcessUiAccess()
+    ExitApp(13)
+if !DllCall("user32\ChangeWindowMessageFilterEx", "Ptr", A_ScriptHwnd, "UInt", 0x004A, "UInt", 1, "Ptr", 0, "Int")
+    ExitApp(14)
+ExitApp(0)
+'@
+        Write-Fixture $uiaProbe ($uiaProbeSource.Replace('__MODULE_ROOT__', $moduleRoot))
+        $probeRes = Invoke-AhkProcess -Interpreter $interpreter -Arguments ('/ErrorStdOut=UTF-8 "' + $uiaProbe + '"') -WorkingDirectory $uiaBox
+        Assert-Condition ($probeRes.ExitCode -eq 0) ("UIAccess AHK 运行时探测失败 (code=$($probeRes.ExitCode))：" + $probeRes.ErrorText + $probeRes.Output)
+
+        # 验证 manage-uiaccess.ps1 Status 免提权可用，且非受信任路径与非提权 Enable 快速拒绝（绝不弹窗提权）
+        $manageScript = Join-Path $moduleRoot 'scripts\manage-uiaccess.ps1'
+        $statusRes = Invoke-AhkProcess -Interpreter (Get-Command powershell.exe).Source -TimeoutMilliseconds 30000 `
+            -Arguments ('-NoProfile -ExecutionPolicy Bypass -File "' + $manageScript + '" -Action Status -DestinationDirectory "' + $uiaBox + '" -AutoHotkeyPath "' + $interpreter + '" -UiaInterpreterPath "' + $patchedOnly + '"')
+        Assert-Condition ($statusRes.ExitCode -eq 0 -and $statusRes.Output.Contains('EnableUIAccess=1')) ('Status 执行失败：' + $statusRes.ErrorText + $statusRes.Output)
+
+        $untrustedRes = Invoke-AhkProcess -Interpreter (Get-Command powershell.exe).Source -TimeoutMilliseconds 30000 `
+            -Arguments ('-NoProfile -ExecutionPolicy Bypass -File "' + $manageScript + '" -Action Enable -DestinationDirectory "' + $uiaBox + '" -AutoHotkeyPath "' + $interpreter + '" -UiaInterpreterPath "' + $patchedOnly + '"')
+        Assert-Condition ($untrustedRes.ExitCode -ne 0 -and $untrustedRes.ErrorText.Contains('受保护系统目录')) '未拦截非受信任系统目录的 UIAccess 路径'
+
+        $isAdminNow = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+        if (-not $isAdminNow) {
+            $nonAdminRes = Invoke-AhkProcess -Interpreter (Get-Command powershell.exe).Source -TimeoutMilliseconds 30000 `
+                -Arguments ('-NoProfile -ExecutionPolicy Bypass -File "' + $manageScript + '" -Action Enable -DestinationDirectory "' + $uiaBox + '" -AutoHotkeyPath "' + $interpreter + '"')
+            Assert-Condition ($nonAdminRes.ExitCode -ne 0 -and $nonAdminRes.ErrorText.Contains('管理员 PowerShell')) '非管理员环境下未给出明确管理员指引'
+        }
+    }
+
     Check '函数模块实测通知、帮助和应用窗口切换' {
         # 测试代码保存在本脚本后续生成的临时夹具中，不加载正式热键模块。
         $nativeSource = Get-NativeSmokeSource

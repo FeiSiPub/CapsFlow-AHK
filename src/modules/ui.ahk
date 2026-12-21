@@ -246,7 +246,7 @@ UpdateHelpCategory(control, *) {
             if selected = "全部" || entry[1] = selected
                 list.Add("", entry[2], entry[3], entry[4], entry[5])
         }
-        roleName := IsRemoteRole() ? "远程电脑" : "操作电脑"
+        roleName := (IsRemoteRole() ? "远程电脑" : "操作电脑") . (IsCurrentProcessUiAccess() ? " (UIAccess)" : "")
         guiObj["HelpFooter"].Text := selected . " · " . list.GetCount() . " 项    |    角色: " . roleName . "    |    CapsLock + 0 打开 · Esc 收起 · Tab 切换分类与列表"
         guiObj["ShortcutDetails"].Value := "选择一行查看完整说明。"
         if list.GetCount() {

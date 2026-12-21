@@ -75,8 +75,28 @@ AHK 启动和重载时默认播放一次提示音。更新会保留 `local.ini`�
 | 分节 | 设置 | 作用 |
 | --- | --- | --- |
 | `[UI]` | `StartupSoundEnabled=0` | 静音。改为 `1` 恢复播放 |
+| `[UI]` | `EnableUIAccess=1` | 可选启用跨管理员窗口热键支持（需先在管理员 PowerShell 运行一次 `autohotkey:uiaccess:enable`） |
 | `[Paths]` | `TrayIcon` | 填写 ICO 文件的绝对路径，仅更换 AHK 托盘图标 |
 | `[Paths]` | `StartupSound` | 填写 WAV 文件的绝对路径，更换 AHK 启动音 |
+
+### 跨管理员窗口支持（可选 UIAccess 模式）
+
+默认部署采用纯用户目录模式（`EnableUIAccess=0`），无需管理员权限。若日常需要在管理员权限窗口（如提权运行的 Visual Studio、任务管理器、管理员终端）内继续使用 CapsLock 导航、短按 `Esc` 与窗口切换，可按需启用 Windows 官方 `UIAccess` 模式（**切勿直接“以管理员身份运行”AHK**，否则由快捷键唤起的编辑器与文件管理器会继承管理员权限，导致资源管理器无法向其拖拽文件）：
+
+```powershell
+# 1. 查看当前 UIAccess 状态（无需管理员）
+npm run autohotkey:uiaccess
+
+# 2. 启用 UIAccess（在【管理员 PowerShell】中执行一次）
+npm run autohotkey:uiaccess:enable
+
+# 3. 停用并彻底移除系统目录签名副本与本机根证书公钥（在【管理员 PowerShell】中执行）
+npm run autohotkey:uiaccess:disable
+```
+
+- **安全与权限边界**：`enable` 会在 `%ProgramFiles%\CapsFlow\AutoHotkey_UIA.exe` 生成开启 `uiAccess="true"` 清单的解释器副本，使用一次性不可导出证书完成本地签名后**立即销毁私钥（`-DeleteKey`）**，仅在 `LocalMachine\Root` 保留公钥用于系统校验；随后通过桌面 `explorer.exe` 拉起实例（`TokenUIAccess=1` 且非管理员高完整性），子应用继续保持普通用户权限与正常拖拽。
+- **日常更新与自动降级**：启用后，日常在普通终端运行 `npm run install:autohotkey` 或 `autohotkey:startup:enable` 会自动沿用 `UIAccess` 模式重载与配置自启；若受信任二进制缺失或签名失效，启动逻辑会自动告警并平滑回退至运行目录的普通 `AutoHotkey.exe`，不会阻断日常按键功能。
+- **Host 桥接兼容**：操作电脑启用 `UIAccess` 后，主窗口已通过 `ChangeWindowMessageFilterEx` 仅对 `WM_COPYDATA` 放行 UIPI 过滤，无需提升 `AhkBridge.exe` 权限即可正常接收远程电脑的切窗指令。
 
 ## 自启与卸载
 
