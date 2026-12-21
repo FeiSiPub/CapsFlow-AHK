@@ -857,6 +857,8 @@ InitializeRemoteBridge() {
     bridgeExe := GetAhkBridgeExePath()
 
     if IsHostRole() {
+        ; 允许普通中完整性的本机 AhkBridge.exe 向启用 UIAccess 的 AHK 主窗口投递 WM_COPYDATA (0x004A)。
+        DllCall("user32\ChangeWindowMessageFilterEx", "Ptr", A_ScriptHwnd, "UInt", 0x004A, "UInt", 1, "Ptr", 0)
         OnMessage(0x004A, OnRemoteBridgeCopyData)
         if !FileExist(iniPath)
             return

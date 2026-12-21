@@ -14,7 +14,7 @@ InitializeCapsLockPlus() {
     g_ShowKeyHints := false
     g_ShowDebugTooltips := true
     g_Paths := GetConfiguredPaths()
-    A_IconTip := "CapsFlow v" . GetCapsLockPlusVersion()
+    A_IconTip := "CapsFlow v" . GetCapsLockPlusVersion() . (IsCurrentProcessUiAccess() ? " (UIAccess)" : "")
     if FileExist(g_Paths["TrayIcon"])
         TraySetIcon(g_Paths["TrayIcon"])
     ShowStartupNotification()
@@ -22,6 +22,29 @@ InitializeCapsLockPlus() {
     InitializeRemoteBridge()
     if GetUiSettings()["StartupSoundEnabled"]
         SetTimer(IntroSound.Bind(g_Paths["StartupSound"]), -1)
+}
+
+; 读取当前进程令牌的 TokenUIAccess (26) 标志，区分普通权限与跨提权窗口的 UIAccess 模式。
+IsCurrentProcessUiAccess() {
+    static cached := -1
+    if cached != -1
+        return cached
+    hToken := 0
+    if !DllCall("advapi32\OpenProcessToken", "Ptr", DllCall("kernel32\GetCurrentProcess", "Ptr"), "UInt", 0x0008, "Ptr*", &hToken, "Int") || !hToken {
+        cached := false
+        return false
+    }
+    try {
+        uiAccess := 0
+        returned := 0
+        if DllCall("advapi32\GetTokenInformation", "Ptr", hToken, "Int", 26, "UInt*", &uiAccess, "UInt", 4, "UInt*", &returned, "Int")
+            cached := (uiAccess != 0)
+        else
+            cached := false
+    } finally {
+        DllCall("kernel32\CloseHandle", "Ptr", hToken)
+    }
+    return cached
 }
 
 ; 一次按压只有一个状态对象。取消时整体丢弃，迟到的组合键和 Up 均不能重新启用功能层。

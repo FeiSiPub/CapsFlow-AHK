@@ -76,6 +76,35 @@ public sealed class DeploymentRunnerTests : IDisposable
         Assert.Equal(new[] { Path.GetFullPath(moduleDir) }, lines);
     }
 
+    [Fact]
+    public void ResolveRuntimeInterpreter_RespectsLocalIniOptInAndFallback()
+    {
+        var runtimeDir = Path.Combine(_tempRoot, "runtime");
+        var uiaDir = Path.Combine(_tempRoot, "trusted");
+        Directory.CreateDirectory(runtimeDir);
+        Directory.CreateDirectory(uiaDir);
+
+        var normalExe = Path.Combine(runtimeDir, "AutoHotkey.exe");
+        var uiaExe = Path.Combine(uiaDir, "AutoHotkey_UIA.exe");
+        var localIni = Path.Combine(runtimeDir, "local.ini");
+        File.WriteAllText(normalExe, "normal");
+
+        // 1. 无 local.ini 时默认使用普通解释器
+        Assert.Equal(normalExe, DeploymentRunner.ResolveRuntimeInterpreter(runtimeDir, uiaExe));
+
+        // 2. EnableUIAccess=0 时使用普通解释器
+        File.WriteAllText(localIni, "[UI]\r\nEnableUIAccess=0\r\n", System.Text.Encoding.Unicode);
+        Assert.Equal(normalExe, DeploymentRunner.ResolveRuntimeInterpreter(runtimeDir, uiaExe));
+
+        // 3. EnableUIAccess=1 但 UIAccess 解释器不存在时安全降级回普通解释器
+        File.WriteAllText(localIni, "[UI]\r\nEnableUIAccess=1 ; opt-in\r\n", System.Text.Encoding.Unicode);
+        Assert.Equal(normalExe, DeploymentRunner.ResolveRuntimeInterpreter(runtimeDir, uiaExe));
+
+        // 4. EnableUIAccess=1 且 UIAccess 解释器存在时返回 UIAccess 解释器
+        File.WriteAllText(uiaExe, "uia");
+        Assert.Equal(Path.GetFullPath(uiaExe), DeploymentRunner.ResolveRuntimeInterpreter(runtimeDir, uiaExe));
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_tempRoot))

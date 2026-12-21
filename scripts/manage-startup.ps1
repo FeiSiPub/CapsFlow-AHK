@@ -67,11 +67,15 @@ $targetDir = if ($DestinationDirectory) {
 }
 
 $interpreter = Resolve-AhkInterpreter -Path $AutoHotkeyPath -DestinationDirectory $targetDir
+$runtimeSpec = Resolve-AhkRuntimeInterpreter -DestinationDirectory $targetDir -FallbackInterpreter $interpreter -Quiet
+$launchInterpreter = $runtimeSpec.Path
+$uiaDefaultPath = Get-AhkDefaultUiaPath
 $entryScript = Join-Path $targetDir 'capsflow.ahk'
 $shortcutPath = Get-AhkStartupShortcutPath
 
 $existing = Get-AhkShortcutDetails -Path $shortcutPath
-if ($Action -ne 'Status' -and $existing -and ($existing.TargetPath -ine $interpreter -or $existing.WorkingDirectory -ine $targetDir -or $existing.Arguments -ine '"capsflow.ahk"')) {
+$allowedTargets = @($interpreter, $uiaDefaultPath)
+if ($Action -ne 'Status' -and $existing -and (($allowedTargets -inotcontains $existing.TargetPath) -or $existing.WorkingDirectory -ine $targetDir -or $existing.Arguments -ine '"capsflow.ahk"')) {
     throw '同名启动快捷方式指向另一安装，已取消操作。'
 }
 
@@ -85,7 +89,8 @@ switch ($Action) {
         Write-Host '=====================================================' -ForegroundColor Cyan
         Write-Host "目标运行目录: $targetDir"
         Write-Host "目标入口脚本: $entryScript (存在: $(Test-Path -LiteralPath $entryScript))"
-        Write-Host "AHK 解释器:   $interpreter (存在: $(Test-Path -LiteralPath $interpreter))"
+        Write-Host "AHK 解释器:   $launchInterpreter (存在: $(Test-Path -LiteralPath $launchInterpreter))"
+        Write-Host ("UIAccess模式: {0}" -f ($(if ($runtimeSpec.UseUiAccess) { '已启用' } else { '未启用 (默认普通模式)' })))
         Write-Host "自启动快捷方式: $shortcutPath"
 
         if ($details) {
@@ -110,7 +115,8 @@ switch ($Action) {
             Running      = ($runningPids.Count -gt 0)
             RunningPids  = $runningPids
             TargetScript = $entryScript
-            Interpreter  = $interpreter
+            Interpreter  = $launchInterpreter
+            UiAccess     = $runtimeSpec.UseUiAccess
         }
     }
 
@@ -118,14 +124,14 @@ switch ($Action) {
         if (-not (Test-Path -LiteralPath $entryScript)) {
             throw "未找到入口脚本，请先执行 deploy:autohotkey：$entryScript"
         }
-        if (-not (Test-Path -LiteralPath $interpreter)) {
-            throw "未找到 AHK 解释器：$interpreter"
+        if (-not (Test-Path -LiteralPath $launchInterpreter)) {
+            throw "未找到 AHK 解释器：$launchInterpreter"
         }
 
         $wscript = New-Object -ComObject WScript.Shell
         try {
             $shortcut = $wscript.CreateShortcut($shortcutPath)
-            $shortcut.TargetPath = $interpreter
+            $shortcut.TargetPath = $launchInterpreter
             $shortcut.Arguments = '"capsflow.ahk"'
             $shortcut.WorkingDirectory = $targetDir
             $shortcut.IconLocation = (Join-Path $targetDir 'assets\capsflow-ahk.ico') + ',0'
@@ -141,18 +147,13 @@ switch ($Action) {
 
         Write-Host '成功启用 CapsFlow 开机自启动：' -ForegroundColor Green
         Write-Host "  快捷方式: $shortcutPath" -ForegroundColor Gray
-        Write-Host "  目标程序: $interpreter `"capsflow.ahk`"" -ForegroundColor Gray
+        Write-Host "  目标程序: $launchInterpreter `"capsflow.ahk`"" -ForegroundColor Gray
         Write-Host "  起始位置: $targetDir" -ForegroundColor Gray
 
         $runningPids = Test-AhkRunning -Interpreter $interpreter -EntryPath $entryScript
         if ($runningPids.Count -eq 0 -and $StartProcess) {
             Write-Host '正在启动当前实例...' -ForegroundColor Cyan
-            $startInfo = New-Object Diagnostics.ProcessStartInfo
-            $startInfo.FileName = $interpreter
-            $startInfo.Arguments = '"capsflow.ahk"'
-            $startInfo.WorkingDirectory = $targetDir
-            $startInfo.UseShellExecute = $true
-            [Diagnostics.Process]::Start($startInfo) | Out-Null
+            Start-AhkViaDesktopShell -FilePath $launchInterpreter -Arguments '"capsflow.ahk"' -WorkingDirectory $targetDir
             Start-Sleep -Milliseconds 800
             $runningPids = Test-AhkRunning -Interpreter $interpreter -EntryPath $entryScript
             if ($runningPids.Count -gt 0) {

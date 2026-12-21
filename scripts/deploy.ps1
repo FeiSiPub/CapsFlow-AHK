@@ -22,6 +22,30 @@ function Read-AhkRuntimeLog {
 
 function Start-AhkRuntime {
     param([string]$Interpreter, [string]$EntryPath, [string]$LogDirectory)
+    $runtimeDir = Split-Path -Parent $EntryPath
+    $runtimeSpec = Resolve-AhkRuntimeInterpreter -DestinationDirectory $runtimeDir -FallbackInterpreter $Interpreter
+    if ($runtimeSpec.UseUiAccess) {
+        $beforePids = @(Get-AhkScriptProcessIds -Interpreter $Interpreter -ScriptPath $EntryPath)
+        Start-AhkViaDesktopShell -FilePath $runtimeSpec.Path -Arguments ('/restart "' + $EntryPath + '"') -WorkingDirectory $runtimeDir
+        $watch = [Diagnostics.Stopwatch]::StartNew()
+        $activePid = 0
+        do {
+            Start-Sleep -Milliseconds 250
+            $instances = @(Get-AhkScriptProcessIds -Interpreter $Interpreter -ScriptPath $EntryPath)
+            if ($instances.Count -eq 1 -and ($beforePids -notcontains $instances[0])) {
+                $activePid = $instances[0]
+                break
+            }
+        } while ($watch.ElapsedMilliseconds -lt 10000)
+        if (-not $activePid) { throw 'UIAccess 重载未能在 10 秒内收敛到唯一新实例。' }
+        Start-Sleep -Milliseconds 1200
+        $instances = @(Get-AhkScriptProcessIds -Interpreter $Interpreter -ScriptPath $EntryPath)
+        if ($instances.Count -ne 1 -or $instances[0] -ne $activePid) {
+            throw 'UIAccess 脚本启动后状态不稳定。'
+        }
+        return $activePid
+    }
+
     $stderrPath = Join-Path $LogDirectory ('runtime-' + [guid]::NewGuid().ToString('N') + '.stderr.txt')
     $stdoutPath = $stderrPath.Replace('.stderr.txt', '.stdout.txt')
     $newProcess = New-AhkDetachedProcess -Interpreter $Interpreter -EntryPath $EntryPath -StdoutPath $stdoutPath -StderrPath $stderrPath
@@ -202,6 +226,8 @@ function Invoke-AhkDeployment {
         foreach ($file in $files) { Write-Host ("  {0} -> {1}" -f $file.Source, $file.Target) }
         foreach ($file in $bridgeFiles) { Write-Host ("  {0} -> {1}" -f $file.SourceRelative, $file.Target) }
         if ($InstallInterpreter) { Write-Host "  $interpreter -> AutoHotkey.exe" }
+        $previewSpec = Resolve-AhkRuntimeInterpreter -DestinationDirectory $destination -FallbackInterpreter $interpreter -Quiet
+        if ($previewSpec.UseUiAccess) { Write-Host "  运行模式：UIAccess ($($previewSpec.Path))" }
         Write-AhkBridgeVersion -Directory $publishDirectory -Label '待部署'
         Write-Host 'DryRun 完成：目标目录未写入，运行实例未重载。'
         return

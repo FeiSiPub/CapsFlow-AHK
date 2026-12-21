@@ -117,16 +117,96 @@ public static class DeploymentRunner
     public static string GetRoleDisplayName(string role) =>
         string.Equals(role, "Remote", StringComparison.OrdinalIgnoreCase) ? "远程电脑" : "操作电脑";
 
+    public static string GetDefaultUiaInterpreterPath() =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "CapsFlow", "AutoHotkey_UIA.exe");
+
+    public static bool IsUiAccessEnabledInLocalIni(string localIniPath)
+    {
+        if (string.IsNullOrWhiteSpace(localIniPath) || !File.Exists(localIniPath))
+        {
+            return false;
+        }
+
+        using var reader = new StreamReader(localIniPath, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+        var inUiSection = false;
+        while (reader.ReadLine() is { } rawLine)
+        {
+            var line = rawLine.Trim();
+            if (line.Length == 0 || line.StartsWith(';') || line.StartsWith('#'))
+            {
+                continue;
+            }
+            if (line.StartsWith('[') && line.EndsWith(']') && line.Length >= 2)
+            {
+                inUiSection = line[1..^1].Trim().Equals("UI", StringComparison.OrdinalIgnoreCase);
+                continue;
+            }
+            if (!inUiSection)
+            {
+                continue;
+            }
+            var eq = line.IndexOf('=');
+            if (eq <= 0)
+            {
+                continue;
+            }
+            var key = line[..eq].Trim();
+            if (!key.Equals("EnableUIAccess", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+            var valText = line[(eq + 1)..];
+            var commentIdx = valText.IndexOf(" ;", StringComparison.Ordinal);
+            if (commentIdx >= 0)
+            {
+                valText = valText[..commentIdx];
+            }
+            return int.TryParse(valText.Trim(), out var numeric) && numeric is > 0 and <= 60000;
+        }
+        return false;
+    }
+
+    public static string ResolveRuntimeInterpreter(string destinationDirectory, string? uiaInterpreterPath = null)
+    {
+        var fallback = Path.Combine(destinationDirectory, "AutoHotkey.exe");
+        var localIni = Path.Combine(destinationDirectory, "local.ini");
+        if (!IsUiAccessEnabledInLocalIni(localIni))
+        {
+            return fallback;
+        }
+
+        var candidateUia = string.IsNullOrWhiteSpace(uiaInterpreterPath)
+            ? GetDefaultUiaInterpreterPath()
+            : Path.GetFullPath(uiaInterpreterPath);
+        return File.Exists(candidateUia) ? candidateUia : fallback;
+    }
+
     public static void StartLocalAhk(string destinationDirectory)
     {
         var script = Path.Combine(destinationDirectory, "capsflow.ahk");
-        var interpreter = Path.Combine(destinationDirectory, "AutoHotkey.exe");
-        if (!File.Exists(script) || !File.Exists(interpreter))
+        var fallbackInterpreter = Path.Combine(destinationDirectory, "AutoHotkey.exe");
+        if (!File.Exists(script) || !File.Exists(fallbackInterpreter))
         {
             throw new FileNotFoundException($"运行目录缺少 AutoHotkey.exe 或 capsflow.ahk：{destinationDirectory}");
         }
 
-        using var process = Process.Start(new ProcessStartInfo(interpreter)
+        var preferredInterpreter = ResolveRuntimeInterpreter(destinationDirectory);
+        try
+        {
+            using var process = Process.Start(new ProcessStartInfo(preferredInterpreter)
+            {
+                Arguments = $"\"{script}\"",
+                WorkingDirectory = destinationDirectory,
+                UseShellExecute = true
+            }) ?? throw new InvalidOperationException("无法启动本机 AutoHotkey。");
+            return;
+        }
+        catch (System.ComponentModel.Win32Exception) when (!string.Equals(preferredInterpreter, fallbackInterpreter, StringComparison.OrdinalIgnoreCase))
+        {
+            // 若 UIAccess 签名或证书失效触发系统拦截，平滑回退至运行目录普通解释器。
+        }
+
+        using var fallbackProcess = Process.Start(new ProcessStartInfo(fallbackInterpreter)
         {
             Arguments = $"\"{script}\"",
             WorkingDirectory = destinationDirectory,
