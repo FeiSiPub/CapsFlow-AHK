@@ -77,6 +77,28 @@ public sealed class DeploymentRunnerTests : IDisposable
     }
 
     [Fact]
+    public void LocateAhkModuleRoot_UsesRepoRecordedInRuntimeDirectory()
+    {
+        // 托盘、AHK 菜单没有 --repo；install.ps1 在运行目录记录的仓库路径要能被面板读到。
+        var repoDir = Path.Combine(_tempRoot, "recorded-repo");
+        var runtimeDir = Path.Combine(_tempRoot, "recorded-runtime");
+        Directory.CreateDirectory(Path.Combine(repoDir, "src"));
+        Directory.CreateDirectory(Path.Combine(repoDir, "scripts"));
+        Directory.CreateDirectory(runtimeDir);
+        File.WriteAllText(Path.Combine(repoDir, "src", "capsflow.ahk"), "; entry");
+        File.WriteAllText(Path.Combine(repoDir, "scripts", "deploy.ps1"), "# deploy");
+        File.WriteAllText(Path.Combine(runtimeDir, DeploymentRunner.RepoRootRecordFileName), repoDir + "\r\n");
+
+        Assert.Equal(repoDir, DeploymentRunner.ReadRecordedRepoRoot(runtimeDir));
+        Assert.Equal(Path.GetFullPath(repoDir), DeploymentRunner.LocateAhkModuleRoot(null, runtimeDir));
+
+        // 记录指向已不存在的目录时不得抛出，也不得当作有效仓库。
+        File.WriteAllText(Path.Combine(runtimeDir, DeploymentRunner.RepoRootRecordFileName), Path.Combine(_tempRoot, "missing"));
+        Assert.NotEqual(Path.Combine(_tempRoot, "missing"), DeploymentRunner.LocateAhkModuleRoot(null, runtimeDir));
+        Assert.Null(DeploymentRunner.ReadRecordedRepoRoot(Path.Combine(_tempRoot, "no-such-runtime")));
+    }
+
+    [Fact]
     public void ResolveRuntimeInterpreter_RespectsLocalIniOptInAndFallback()
     {
         var runtimeDir = Path.Combine(_tempRoot, "runtime");

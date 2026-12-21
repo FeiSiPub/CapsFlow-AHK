@@ -65,6 +65,9 @@ try {
 
     & $exe --version
     if ($LASTEXITCODE) { throw "已复制文件，但无法读取已安装的版本：$exe" }
+    # 记录仓库位置，让托盘、AHK 菜单等没有 --repo 的入口打开面板时也能定位仓库。
+    # 非受管文件：卸载不会移动它，下次安装时刷新。
+    [IO.File]::WriteAllText((Join-Path $runtime 'repo-root.txt'), $repoRoot, (New-Object Text.UTF8Encoding($false)))
     if (-not $NoDesktopShortcut) {
         $shortcut.TargetPath = $exe
         $shortcut.Arguments = 'ui --config "' + $ini + '" --repo "' + $repoRoot + '" --start-ahk'

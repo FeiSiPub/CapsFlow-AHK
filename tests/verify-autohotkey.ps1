@@ -357,6 +357,10 @@ try {
         foreach ($text in @($common, $vs)) {
             Assert-Condition ($text.Trim().StartsWith('#HotIf') -and $text.Trim().EndsWith('#HotIf')) '热键模块缺少首尾条件重置'
         }
+        # 带 Ctrl 修饰的侧键兜底不能拼成 {^XButton1} 这类非法键名，须原样放行 Ctrl + 侧键。
+        foreach ($n in 1, 2) {
+            Assert-Condition ($vs -match ('(?s)\^XButton' + $n + '::(?:(?!A_ThisHotkey).)*?SendInput\("\{Blind\}\{XButton' + $n + '\}"\)')) ("VS 调试 Ctrl+侧键 $n 兜底分支键名错误")
+        }
         $catalog = [IO.File]::ReadAllText((Join-Path $moduleRoot 'src\modules\shortcut-catalog.ahk'), $utf8)
         Assert-Condition (-not [regex]::IsMatch($catalog, '\["Visual Studio",\s*"(Alt \+ )?CapsLock \+ D"')) '帮助目录仍残留已删除的 VS CapsLock+D 条目'
         $apps = [IO.File]::ReadAllText((Join-Path $moduleRoot 'src\modules\applications.ahk'), $utf8)

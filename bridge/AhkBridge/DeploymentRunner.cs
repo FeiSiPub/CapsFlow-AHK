@@ -8,10 +8,45 @@ namespace AhkBridge;
 /// </summary>
 public static class DeploymentRunner
 {
+    /// <summary>安装脚本写入运行目录的仓库路径记录文件名。</summary>
+    public const string RepoRootRecordFileName = "repo-root.txt";
+
+    /// <summary>
+    /// 读取 install.ps1 记录在运行目录中的仓库路径。托盘或 AHK 菜单打开面板时没有 --repo 参数，
+    /// 已有后台实例时桌面快捷方式的 --repo 也会被丢弃，因此需要这条持久来源。
+    /// </summary>
+    public static string? ReadRecordedRepoRoot(string? runtimeDirectory)
+    {
+        if (string.IsNullOrWhiteSpace(runtimeDirectory))
+        {
+            return null;
+        }
+
+        try
+        {
+            var record = Path.Combine(runtimeDirectory, RepoRootRecordFileName);
+            if (!File.Exists(record))
+            {
+                return null;
+            }
+
+            var text = File.ReadAllText(record, Encoding.UTF8).Trim().Trim('"');
+            return text.Length == 0 ? null : text;
+        }
+        catch (IOException)
+        {
+            return null;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>
     /// 尝试定位 CapsFlow 仓库根目录。
     /// </summary>
-    public static bool TryLocateAhkModuleRoot(out string moduleRoot, string? explicitRepoRoot = null)
+    public static bool TryLocateAhkModuleRoot(out string moduleRoot, string? explicitRepoRoot = null, string? runtimeDirectory = null)
     {
         var candidates = new List<string>();
         if (!string.IsNullOrWhiteSpace(explicitRepoRoot))
@@ -23,6 +58,14 @@ public static class DeploymentRunner
         if (!string.IsNullOrWhiteSpace(envRepo))
         {
             candidates.Add(envRepo.Trim());
+        }
+
+        var recorded = ReadRecordedRepoRoot(string.IsNullOrWhiteSpace(runtimeDirectory)
+            ? ResolveDefaultDestinationDirectory()
+            : runtimeDirectory);
+        if (recorded is not null)
+        {
+            candidates.Add(recorded);
         }
 
         foreach (var seed in new[] { Environment.CurrentDirectory, AppContext.BaseDirectory })
@@ -50,11 +93,11 @@ public static class DeploymentRunner
     }
 
     /// <summary>
-    /// 按显式参数 -> 环境变量 CAPSFLOW_REPO -> 向上遍历查找 CapsFlow 仓库根目录。
+    /// 按显式参数 -> 环境变量 CAPSFLOW_REPO -> 运行目录 repo-root.txt -> 向上遍历查找 CapsFlow 仓库根目录。
     /// </summary>
-    public static string LocateAhkModuleRoot(string? explicitRepoRoot = null)
+    public static string LocateAhkModuleRoot(string? explicitRepoRoot = null, string? runtimeDirectory = null)
     {
-        if (TryLocateAhkModuleRoot(out var moduleRoot, explicitRepoRoot))
+        if (TryLocateAhkModuleRoot(out var moduleRoot, explicitRepoRoot, runtimeDirectory))
         {
             return moduleRoot;
         }

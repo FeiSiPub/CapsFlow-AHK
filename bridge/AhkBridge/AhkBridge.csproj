@@ -11,7 +11,7 @@
     <AssemblyTitle>AhkBridge - CapsFlow 局域网指令桥接与部署工具</AssemblyTitle>
     <Product>AhkBridge</Product>
     <Company>FeiSiPub</Company>
-    <Version>4.1.1</Version>
+    <Version>4.2.0</Version>
     <RootNamespace>AhkBridge</RootNamespace>
   </PropertyGroup>
 

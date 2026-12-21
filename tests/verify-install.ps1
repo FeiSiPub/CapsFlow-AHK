@@ -26,6 +26,7 @@ try {
     if ([IO.File]::Exists($entry)) { throw '不应覆盖旧版' }
     Remove-Item -LiteralPath $legacy
     Invoke-Operation install @('-SkipReload','-AutoHotkeyPath',$exe,'-NoDesktopShortcut','-Role','Remote')
+    if ([IO.File]::ReadAllText((Join-Path $runtime 'repo-root.txt')).Trim() -ne $repo) { throw '安装未记录仓库路径，托盘面板将无法定位仓库' }
     $local = Join-Path $runtime 'local.ahk'
     Copy-Item -LiteralPath (Join-Path $repo 'config\examples\local.example.ahk') -Destination $local
     $ini = Join-Path $runtime 'local.ini'

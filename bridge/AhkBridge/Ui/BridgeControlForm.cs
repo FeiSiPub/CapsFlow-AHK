@@ -454,7 +454,7 @@ public sealed class BridgeControlForm : Form
         _txtRepoRoot = new TextBox
         {
             Dock = DockStyle.Fill,
-            Text = DeploymentRunner.TryLocateAhkModuleRoot(out var foundRepo, _repoRoot) ? foundRepo : _repoRoot ?? string.Empty
+            Text = DeploymentRunner.TryLocateAhkModuleRoot(out var foundRepo, _repoRoot, _controller.DestinationDirectory) ? foundRepo : _repoRoot ?? string.Empty
         };
         var btnBrowseRepo = new Button { Text = "浏览...", AutoSize = true };
         btnBrowseRepo.Click += (_, _) => BrowseFolder(_txtRepoRoot, "选择 CapsFlow 仓库根目录");
@@ -872,7 +872,7 @@ public sealed class BridgeControlForm : Form
         }
         try
         {
-            var moduleRoot = DeploymentRunner.LocateAhkModuleRoot(_txtRepoRoot.Text);
+            var moduleRoot = DeploymentRunner.LocateAhkModuleRoot(_txtRepoRoot.Text, _controller.DestinationDirectory);
             args.AddRange(new[] { "-AllowRoleChange", "-NoDesktopShortcut" });
             DeploymentRunner.RunInstallationInConsole(moduleRoot, args);
         }
@@ -904,7 +904,7 @@ public sealed class BridgeControlForm : Form
         string moduleRoot;
         try
         {
-            moduleRoot = DeploymentRunner.LocateAhkModuleRoot(_txtRepoRoot.Text);
+            moduleRoot = DeploymentRunner.LocateAhkModuleRoot(_txtRepoRoot.Text, _controller.DestinationDirectory);
             _txtRepoRoot.Text = moduleRoot;
         }
         catch (Exception ex)

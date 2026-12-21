@@ -410,7 +410,7 @@ IsVisualStudioDebugging() {
             SendInput("!^c{Down}{Enter}")
         }
         Else
-            SendInput("{" A_ThisHotkey "}")
+            SendInput("{Blind}{XButton1}")  ; 保留物理 Ctrl，原样放行 Ctrl + 侧键 1
     }
 
     ; Ctrl + 鼠标侧键2: 在调用堆栈中向上移动 (模拟 Alt+Ctrl+C, Up, Enter)
@@ -423,7 +423,7 @@ IsVisualStudioDebugging() {
             SendInput("!^c{Up}{Enter}")
         }
         Else
-            SendInput("{" A_ThisHotkey "}")
+            SendInput("{Blind}{XButton2}")  ; 保留物理 Ctrl，原样放行 Ctrl + 侧键 2
     }
 
 #HotIf
